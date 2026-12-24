@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Flick: como foi feito</title>
+    <meta name="description" content="Como a IA do Flick aprendeu a lançar frisbee: o treino inteiro, o que foi medido e os erros do caminho." />
+    <meta name="theme-color" content="#f4deb0" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://flick.techdoug.com/por-dentro/" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-180.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://flick.techdoug.com/por-dentro/" />
+    <meta property="og:site_name" content="Flick" />
+    <meta property="og:title" content="Flick: como foi feito" />
+    <meta property="og:description" content="O treino inteiro, o que foi medido e os erros do caminho." />
+    <meta property="og:image" content="https://flick.techdoug.com/cartaz.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/antes.js"></script>
+    <link rel="stylesheet" href="/pagina/por-dentro.css" />
+    <script type="module" src="/pagina/por-dentro.ts"></script>
+  </head>
+  <body data-pagina="por-dentro">
+    <div class="cantos">
+      <button type="button" id="lingua" data-pt="Mudar para inglês" data-en="Switch to Portuguese"><span lang="pt-BR">EN</span><span lang="en">PT</span></button>
+      <button type="button" id="tema" data-pt="Trocar entre dia e noite" data-en="Switch between day and night">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 5a7 7 0 0 1 0 14z" fill="currentColor" /></svg>
+      </button>
+    </div>
+    <main class="dentro">
+      <header>
+        <a class="volta" href="/"><span lang="pt-BR">Voltar ao Flick</span><span lang="en">Back to Flick</span></a>
+        <h1><span lang="pt-BR">Como foi feito</span><span lang="en">How it was made</span></h1>
+        <p lang="pt-BR">A página principal mostra quatro lançamentos. Aqui está o treino inteiro, o que eu medi e o que deu errado no caminho.</p>
+        <p lang="en">The main page shows four throws. Here is the whole training, what I measured and what went wrong along the way.</p>
+      </header>
+
+      <section class="bloco filme">
+        <h2><span lang="pt-BR">O treino inteiro, no seu aparelho</span><span lang="en">The whole training, on your device</span></h2>
+        <p lang="pt-BR">Cada leva são 200 discos lançados de uma vez. São 300 levas em campo livre e 1.200 com alguém marcando.</p>
+        <p lang="en">Each round is 200 discs thrown at once. There are 300 rounds in open field and 1,200 with someone marking.</p>
+        <div class="tela" id="tela">
+          <canvas id="cena" aria-hidden="true"></canvas>
+          <p class="conta"><b id="leva"></b> <span id="conta"></span></p>
+        </div>
+        <p class="fala" id="fala"></p>
+        <div class="fita-do-tempo">
+          <button type="button" id="tocar" data-pt="Pausar" data-en="Pause">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="i-pausa" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="i-toca" d="M6 3l15 9-15 9z" /></svg>
+          </button>
+          <div class="barras">
+            <div id="barras" aria-hidden="true"></div>
+            <input type="range" id="linha" min="0" max="38" step="1" value="0" data-pt="Voltar no tempo entre as levas" data-en="Go back in time between rounds" />
+          </div>
+        </div>
+        <p class="so-leitor" id="resumo" aria-live="polite"></p>
+      </section>
+
+      <section class="bloco lado-a-lado">
+        <div class="texto">
+          <h2><span lang="pt-BR">272 números decidem cada lançamento</span><span lang="en">272 numbers decide each throw</span></h2>
+          <p lang="pt-BR">A IA é uma rede neural pequena. Ela vê onde está quem recebe, como está o vento e se alguém marca, e decide a mão, a força, a mira, a inclinação e o giro. Ninguém explicou a ela como um disco voa.</p>
+          <p lang="en">The AI is a small neural network. It sees where the receiver is, how the wind blows and whether someone is marking, and decides the hand, the power, the aim, the tilt and the spin. Nobody told it how a disc flies.</p>
+          <p id="de-quem"></p>
+        </div>
+        <div class="desenho" id="desenho-rede"></div>
+      </section>
+
+      <section class="bloco">
+        <h2><span lang="pt-BR">Os melhores lançamentos puxam a rede</span><span lang="en">The best throws pull the network</span></h2>
+        <p lang="pt-BR">Em cada leva ela decide como lançar para dez pessoas, e cada lançamento sai em vinte versões um pouco diferentes. As seis melhores de cada pessoa mostram para que lado mudar os 272 números. A conta de quanto mudar cada um se chama retropropagação.</p>
+        <p lang="en">In each round it decides how to throw to ten people, and each throw goes out in twenty slightly different versions. The best six for each person show which way to move the 272 numbers. Working out how much to change each one is called backpropagation.</p>
+        <p lang="pt-BR">Comparei três jeitos de aprender. O escolhido ganha no começo, que é a parte que você assiste: na leva 30 ele já põe 63% dos discos ao alcance, contra 28% do segundo. Na leva 100 os dois quase empatam, com 87% e 86%.</p>
+        <p lang="en">I compared three ways of learning. The chosen one wins at the start, which is the part you watch: by round 30 it already puts 63% of the discs within reach, against 28% for the second. By round 100 they are almost tied, at 87% and 86%.</p>
+        <div class="desenho" id="desenho-metodos"></div>
+        <details>
+          <summary><span lang="pt-BR">Ver os números dos três jeitos</span><span lang="en">See the numbers for all three</span></summary>
+          <div class="rola" id="tabela-metodos" tabindex="0" data-pt="Números dos três jeitos de aprender" data-en="Numbers for the three ways of learning"></div>
+        </details>
+      </section>
+
+      <section class="bloco">
+        <h2><span lang="pt-BR">Mil alvos que ela nunca viu</span><span lang="en">A thousand targets it had never seen</span></h2>
+        <p lang="pt-BR">Fora da página, a rede de cada leva fez a mesma prova. Entre as levas 26 e 30 ela passa de quem só sabe lançar reto. Com marcador ela primeiro piora, de 34% para 10%, e no fim chega a 98% em campo livre e a 90% com alguém marcando.</p>
+        <p lang="en">Outside the page, the network from each round took the same test. Between rounds 26 and 30 it overtakes someone who can only throw straight. With a marker it gets worse first, from 34% to 10%, and in the end it reaches 98% in open field and 90% with someone marking.</p>
+        <p lang="pt-BR">O treino que você viu usa sempre o mesmo sorteio, e eu escolhi um bom. Com outros dez sorteios, a média foi de 96% em campo livre e de 80% com marcador. O pior deles parou em 46% com marcador.</p>
+        <p lang="en">The training you watched always uses the same random draw, and I picked a good one. Across ten other draws, the average was 96% in open field and 80% with a marker. The worst one stopped at 46% with a marker.</p>
+        <div class="desenho" id="desenho-curva"></div>
+        <details>
+          <summary><span lang="pt-BR">Ver os números da curva</span><span lang="en">See the numbers behind the curve</span></summary>
+          <div class="rola" id="tabela-curva" tabindex="0" data-pt="Números da curva" data-en="Curve numbers"></div>
+        </details>
+      </section>
+
+      <section class="bloco lado-a-lado">
+        <div class="texto">
+          <h2><span lang="pt-BR">O disco voa como disco</span><span lang="en">The disc flies like a disc</span></h2>
+          <p lang="pt-BR">Os coeficientes vieram de um disco de verdade em túnel de vento, na <a href="https://morleyfielddgc.files.wordpress.com/2009/04/hummelthesis.pdf">tese da Sarah Hummel</a>. No pior ponto de todos os voos, o disco daqui fica a <strong id="pior">3,4</strong> cm do cálculo completo da tese. O seu navegador acabou de refazer essa conta.</p>
+          <p lang="en">The coefficients come from a real disc in a wind tunnel, in <a href="https://morleyfielddgc.files.wordpress.com/2009/04/hummelthesis.pdf">Sarah Hummel's thesis</a>. At the worst point of all the flights, the disc here is <strong id="worst">3.4</strong> cm away from the thesis's full calculation. Your browser has just redone that check.</p>
+        </div>
+        <div class="desenho" id="desenho-fisica"></div>
+      </section>
+
+      <section class="bloco lado-a-lado">
+        <div class="texto">
+          <h2><span lang="pt-BR">O treino mostrou dois furos</span><span lang="en">Training exposed two flaws</span></h2>
+          <p lang="pt-BR">Primeiro, a nota só olhava se o disco passava perto, e a rede passou a mandar míssil: o disco saía a 22,7 m/s em média e chegava a 13,5. Passei a cobrar a velocidade de chegada, e ele começou a chegar a 11,2.</p>
+          <p lang="en">First, the score only checked whether the disc passed close, and the network started sending missiles: the disc left at 22.7 m/s on average and arrived at 13.5. I started charging for arrival speed, and it began to arrive at 11.2.</p>
+          <p lang="pt-BR">Depois, o forehand e o backhand dividiam a mesma saída da rede, e um atrapalhava o outro: 13% dos discos batiam no marcador mesmo depois de 600 levas. Com uma saída para cada mão, caiu para 3%.</p>
+          <p lang="en">Then, the forehand and the backhand shared the same network output, and one got in the way of the other: 13% of the discs still hit the marker after 600 rounds. With one output for each hand, that dropped to 3%.</p>
+        </div>
+        <div class="desenho" id="desenho-furo"></div>
+      </section>
+
+      <section class="bloco">
+        <h2><span lang="pt-BR">Com marcador, ela aprendeu o backhand</span><span lang="en">With a marker, it learned the backhand</span></h2>
+        <p lang="pt-BR">Em campo livre ela terminou usando quase só o forehand, que sai pela direita. Quando alguém entrou para marcar, 60% desses discos bateram nele. Hoje 45% dos lançamentos são de backhand, que sai pela esquerda, com o disco inclinado para voltar depois do marcador. Só 0,5% ainda bate.</p>
+        <p lang="en">In open field it ended up using almost only the forehand, which leaves from the right. When someone stepped in to mark, 60% of those discs hit them. Now 45% of the throws are backhands, which leave from the left, tilted so the disc comes back after the marker. Only 0.5% still hit.</p>
+        <div class="desenho" id="desenho-maos"></div>
+      </section>
+
+      <section class="bloco">
+        <h2><span lang="pt-BR">As regras do jogo</span><span lang="en">The rules of the game</span></h2>
+        <div class="colunas">
+          <p lang="pt-BR">Você joga contra a rede que o seu aparelho treinou, em três momentos: com 15, 70 e 1.200 levas de marcador. Ganhou, sobe para a próxima. Em mil partidas simuladas contra cada uma, um iniciante que desenha o arco ganhou 66% da primeira, 28% da segunda e 2% da última.</p>
+          <p lang="en">You play the network your device trained, at three moments: after 15, 70 and 1,200 rounds with a marker. Win, and you move up to the next. In a thousand simulated matches against each, a beginner who draws the arc won 66% against the first, 28% against the second and 2% against the last.</p>
+          <p lang="pt-BR">A sua mira tem ajuda: a página procura, bem perto do seu lançamento, um que chegue. No passo a passo ela procura longe, para a primeira vez dar certo. Na partida ela só tem 6% dessa folga.</p>
+          <p lang="en">Your aim gets help: the page looks, close to your throw, for one that gets there. In the tutorial it looks far, so that the first time works. In the match it gets only 6% of that room.</p>
+          <p lang="pt-BR">O campo tem as medidas oficiais, 100 por 37 metros com zonas de pontuação de 18, e o marcador fica a 2,6 metros, dentro dos 3 metros da regra. A contagem de dez segundos ficou de fora: aqui você lança com calma.</p>
+          <p lang="en">The field has the official size, 100 by 37 metres with end zones of 18, and the marker stands 2.6 metres away, within the 3 metres in the rules. The ten second stall count was left out: here you can take your time.</p>
+          <p lang="pt-BR">Se o aparelho não der conta do treino, a página usa redes guardadas do mesmo treino e avisa aqui em cima.</p>
+          <p lang="en">If your device cannot keep up with the training, the page uses saved networks from the same training and says so above.</p>
+        </div>
+        <p class="fim"><a class="grande" href="/"><span lang="pt-BR">Voltar e jogar</span><span lang="en">Back to the game</span></a></p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="faixa-listrada" aria-hidden="true"></div>
+      <p lang="pt-BR">Feito por <a href="https://techdoug.com">Douglas Oliveira</a> com o Claude Code.</p>
+      <p lang="en">Made by <a href="https://techdoug.com">Douglas Oliveira</a> with Claude Code.</p>
+      <p lang="pt-BR"><a href="https://github.com/notdougz/flick">Código no GitHub</a> <a href="/licencas.txt">Licenças das letras e bibliotecas</a></p>
+      <p lang="en"><a href="https://github.com/notdougz/flick">Code on GitHub</a> <a href="/licencas.txt">Font and library licences</a></p>
+    </footer>
+  </body>
+</html>

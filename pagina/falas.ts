@@ -5,12 +5,13 @@ import { diz, numero } from "./lingua.ts";
 import type { Quadro } from "./quadro.ts";
 
 export function fala(q: Quadro, aula: Aula, parado = false): string {
+  const { treinadas, prontas } = aula.treinador;
   if (aula.esperando)
     return diz(
-      `O seu aparelho ainda está treinando: já fez ${numero(aula.treinadas)} de ${numero(TOTAL_DE_LEVAS)} levas.`,
-      `Your device is still training: ${numero(aula.treinadas)} of ${numero(TOTAL_DE_LEVAS)} rounds done.`,
+      `O seu aparelho ainda está treinando: já fez ${numero(treinadas)} de ${numero(TOTAL_DE_LEVAS)} levas.`,
+      `Your device is still training: ${numero(treinadas)} of ${numero(TOTAL_DE_LEVAS)} rounds done.`,
     );
-  if (aula.prontas && !q.prova && aula.atual < AULA_2)
+  if (prontas && !q.prova && aula.atual < AULA_2)
     return diz("Este aparelho não deu conta do treino ao vivo. Daqui em diante a rede é do mesmo treino, só que já feito.", "This device could not keep up with live training. From here on, the network comes from the same training, done beforehand.");
   const n = q.numero;
   if (q.licao === "livre") {
@@ -26,7 +27,7 @@ export function fala(q: Quadro, aula: Aula, parado = false): string {
     if (n < 8)
       return (
         diz("De cada vinte discos, os seis melhores puxam a rede para o jeito deles.", "Out of every twenty discs, the best six pull the network their way.") +
-        (aula.prontas ? "" : diz(` Seu aparelho já treinou ${numero(aula.treinadas)} levas.`, ` Your device has already trained ${numero(aula.treinadas)} rounds.`))
+        (prontas ? "" : diz(` Seu aparelho já treinou ${numero(treinadas)} levas.`, ` Your device has already trained ${numero(treinadas)} rounds.`))
       );
     if (n < 26) return diz("Os discos já procuram as pessoas. Ninguém explicou a ela como um disco voa.", "The discs are finding the people. Nobody told it how a disc flies.");
     return diz(`${q.naMao} de 200 ao alcance. E cada disco ainda sai mexido de propósito, para ela achar um jeito melhor.`, `${q.naMao} of 200 within reach. And each disc is still nudged on purpose, so it can find a better way.`);

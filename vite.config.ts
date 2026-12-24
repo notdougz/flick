@@ -25,7 +25,12 @@ export default defineConfig({
   plugins: [semContagem],
   optimizeDeps: { exclude: ["@mediapipe/tasks-vision"] },
   define: { __MAO__: JSON.stringify(PASTA) },
-  build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 700 },
+  build: {
+    rolldownOptions: { input: ["index.html", "por-dentro/index.html"] },
+    target: "es2022",
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 700,
+  },
   worker: { format: "es" },
   server: { port: 4200, strictPort: true },
   preview: { port: 4201, strictPort: true, headers },

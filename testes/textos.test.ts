@@ -1,4 +1,4 @@
-/** Os números escritos na página e no README são os que estão em dados/. Mudou um, este teste cobra o outro. */
+/** Os números escritos nas páginas e no README são os que estão em dados/. Mudou um, este teste cobra o outro. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -6,10 +6,15 @@ import furos from "../dados/furos.json" with { type: "json" };
 import metodos from "../dados/metodos.json" with { type: "json" };
 import numeros from "../dados/numeros.json" with { type: "json" };
 import partidas from "../dados/partidas.json" with { type: "json" };
+import { FUNDO, GOL, LADO, OUTRO_FUNDO } from "../pagina/cenario.ts";
+import { AJUDA_NA_PARTIDA } from "../pagina/regra.ts";
+import { MARCADOR } from "../src/campo.ts";
 import { ADVERSARIAS, TOTAL_DE_LEVAS } from "../src/licoes.ts";
+import { DISCOS_POR_LEVA } from "../src/treino.ts";
 
 const le = (arquivo: string) => readFileSync(new URL(`../${arquivo}`, import.meta.url), "utf8");
-const html = le("index.html");
+const principal = le("index.html");
+const html = le("por-dentro/index.html");
 const leia = le("README.md");
 /** só o que está em cada língua, sem as etiquetas de dentro */
 const em = (lingua: string) => [...html.matchAll(new RegExp(`<(p|span)[^>]*lang="${lingua}"[^>]*>(.*?)</\\1>`, "g"))].map((m) => m[2]!.replace(/<[^>]+>/g, "").replaceAll("&nbsp;", " ")).join("\n");
@@ -43,7 +48,7 @@ test("a prova dos mil alvos e a hora em que ela passa de quem só lança reto", 
   assert.ok(livre.levas.slice(passou).every((l) => l.dentro > livre.retoDeTabela.dentro));
   const [comeca, pior] = [marcada.levas[0]!.dentro, Math.min(...marcada.levas.map((l) => l.dentro))];
   const [fimLivre, fimMarcada] = [livre.levas.at(-1)!.dentro, marcada.levas.at(-1)!.dentro];
-  dizem({ pt: `de ${pc(comeca)} para ${pc(pior)}`, en: `from ${pc(comeca)} to ${pc(pior)}` });
+  dizem({ pt: `primeiro piora, de ${pc(comeca)} para ${pc(pior)}`, en: `from ${pc(comeca)} to ${pc(pior)}` });
   dizem({ pt: `chega a ${pc(fimLivre)} em campo livre e a ${pc(fimMarcada)} com alguém marcando`, en: `reaches ${pc(fimLivre)} in open field and ${pc(fimMarcada)} with someone marking` });
   dizem({ leia: `${virgula(fimLivre * 100, 1)}% em campo livre e ${virgula(fimMarcada * 100, 1)}% com alguém marcando` });
   const [l, m] = [outrasSementes.livre, outrasSementes.marcada];
@@ -62,21 +67,39 @@ test("os dois furos", () => {
 
 test("as mãos e as adversárias", () => {
   const [primeira, ultima] = [numeros.marcada.levas[0]!, numeros.marcada.levas.at(-1)!];
-  assert.ok(numeros.livre.levas.at(-1)!.flick > 0.95, "em campo livre, quase só flick");
+  assert.ok(numeros.livre.levas.at(-1)!.forehand > 0.95, "em campo livre, quase só forehand");
   dizem({ pt: `${pc(primeira.barrados)} desses discos bateram nele`, en: `${pc(primeira.barrados)} of those discs hit them` });
-  dizem({ pt: `${pc(1 - ultima.flick)} dos lançamentos são de backhand`, en: `${pc(1 - ultima.flick)} of the throws are backhands` });
+  dizem({ pt: `${pc(1 - ultima.forehand)} dos lançamentos são de backhand`, en: `${pc(1 - ultima.forehand)} of the throws are backhands` });
   dizem({ pt: `Só ${virgula(ultima.barrados * 100, 1)}% ainda bate`, en: `Only ${(ultima.barrados * 100).toFixed(1)}% still hit` });
   const ganha = partidas.adversarias.map((a) => a.contra.fazACurva.pessoaGanha);
   assert.deepEqual(partidas.adversarias.map((a) => a.leva), [...ADVERSARIAS]);
-  assert.ok(ganha[2]! < 0.02, "contra a última quase ninguém ganha");
-  dizem({ pt: `ganhou ${pc(ganha[0]!)} da primeira, ${pc(ganha[1]!)} da segunda e quase nenhuma da última`, en: `won ${pc(ganha[0]!)} against the first, ${pc(ganha[1]!)} against the second and almost none against the last` });
+  dizem({ pt: `ganhou ${pc(ganha[0]!)} da primeira, ${pc(ganha[1]!)} da segunda e ${pc(ganha[2]!)} da última`, en: `won ${pc(ganha[0]!)} against the first, ${pc(ganha[1]!)} against the second and ${pc(ganha[2]!)} against the last` });
   for (const a of partidas.adversarias) for (const c of [a.contra.fazACurva, a.contra.metadeDasVezes]) dizem({ leia: `${pc(c.pessoaGanha)} / ${pc(c.empate)} / ${pc(c.redeGanha)}` });
-  for (const leva of ADVERSARIAS) assert.match(html, new RegExp(`<b>(<span lang="pt-BR">)?${leva.toLocaleString("pt-BR")}`));
+  const [a, b, c] = ADVERSARIAS.map((l) => l.toLocaleString("pt-BR"));
+  dizem({ pt: `com ${a}, ${b} e ${c} levas de marcador` });
   assert.ok(leia.includes(TOTAL_DE_LEVAS.toLocaleString("pt-BR")));
+});
+
+test("as regras do esporte e a ajuda na mira", () => {
+  dizem({ pt: `${FUNDO - OUTRO_FUNDO} por ${LADO * 2} metros com zonas de pontuação de ${FUNDO - GOL}`, en: `${FUNDO - OUTRO_FUNDO} by ${LADO * 2} metres with end zones of ${FUNDO - GOL}` });
+  dizem({ pt: `o marcador fica a ${virgula(MARCADOR.distancia, 1)} metros`, en: `the marker stands ${MARCADOR.distancia} metre` });
+  assert.ok(MARCADOR.distancia < 3, "a regra 9.3.2 da WFDF pede menos de três metros");
+  dizem({ pt: `só tem ${pc(AJUDA_NA_PARTIDA)} dessa folga`, en: `only ${pc(AJUDA_NA_PARTIDA)} of that room`, leia: pc(AJUDA_NA_PARTIDA) });
+});
+
+test("as 30 rodadas de 200 discos dão as 6.000 tentativas", () => {
+  assert.equal(30 * DISCOS_POR_LEVA, 6000);
+  assert.ok(principal.includes("200 discos de uma vez") && principal.includes("30 vezes") && principal.includes("6.000 tentativas"));
+  assert.ok(principal.includes("200 discs at once") && principal.includes("30 times") && principal.includes("6,000 attempts"));
+});
+
+test("o lançamento se chama forehand em todo lugar, e Flick é só o nome do projeto", () => {
+  const codigo = ["pagina/painel.ts", "pagina/falas.ts", "pagina/dentro.ts", "pagina/rastro.ts"].map(le).join("\n");
+  for (const t of [principal, html, leia, codigo]) assert.doesNotMatch(t, /\b(o|do|no|de|um|the|a|com) flick\b/);
 });
 
 test("em inglês a adversária é a IA, e nenhum texto usa travessão", () => {
   const codigo = ["pagina/painel.ts", "pagina/falas.ts", "pagina/dentro.ts", "pagina/rastro.ts"].map(le).join("\n");
   assert.doesNotMatch(en + codigo, /\b[Tt]he net\b/);
-  assert.doesNotMatch(html + leia + codigo, /[—–]/);
+  assert.doesNotMatch(principal + html + leia + codigo, /[—–]/);
 });

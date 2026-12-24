@@ -1,4 +1,4 @@
-/** Os desenhos de "Por dentro". Tudo em SVG: a rede é a deste aparelho, e o resto sai dos números guardados em dados/. */
+/** Os desenhos de "Como foi feito". Tudo em SVG: a rede é a deste aparelho, e o resto sai dos números guardados em dados/. */
 import furos from "../dados/furos.json";
 import metodos from "../dados/metodos.json";
 import numeros from "../dados/numeros.json";
@@ -6,16 +6,16 @@ import redes from "../dados/redes.json";
 import { Discos, PASSO } from "../src/disco.ts";
 import { ENTRADAS, ESCONDIDOS, SAIDAS } from "../src/rede.ts";
 import referencia from "../testes/referencia.json";
-import type { Aula } from "./aula.ts";
 import { diz, numero } from "./lingua.ts";
 import { LISTRAS } from "./tema.ts";
+import type { Treinador } from "./treinador.ts";
 
 const caixa = (id: string) => document.getElementById(id)!;
 const svg = (w: number, h: number, titulo: string, dentro: string) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${titulo}">${dentro}</svg>`;
 const texto = (x: number, y: number, t: string, o = "") => `<text x="${x}" y="${y}" ${o}>${t}</text>`;
 const n1 = (v: number) => v.toFixed(1);
 const listras = (x: number, y: number, w: number, h: number, qual: number) => LISTRAS[qual]!.map((c, i) => `<rect x="${n1(x)}" y="${n1(y + (i * h) / 5)}" width="${n1(w)}" height="${n1(h / 5 + 0.4)}" fill="${c}"/>`).join("");
-/** disco verde, para o flick não se confundir com o backhand */
+/** disco verde, para o forehand não se confundir com o backhand */
 const VERDE = ["#174b4d", "", "#2f8a83", "#f9eed6"];
 const disco = (x: number, y: number, r: number, qual = 0) => {
   const c = qual < 0 ? VERDE : LISTRAS[qual]!;
@@ -64,17 +64,17 @@ function rede(pesos: ArrayLike<number>, largo: boolean): string {
       Array.from({ length: ESCONDIDOS }, (_, k) => disco(xM, yM(k), 13, 4)).join("") +
       Array.from({ length: SAIDAS }, (_, o) => disco(xS, yS(o), 9, o < 6 ? -1 : 0) + texto(xS + 16, yS(o) + 5, o === 12 ? diz("qual mão", "which hand") : faz[o % 6]!, t)).join("") +
       texto(xE, 24, diz("o que ela vê", "what it sees"), `${forte} text-anchor="end"`) +
-      texto(xS - 8, 24, diz("se for flick", "if it's a flick"), forte) +
+      texto(xS - 8, 24, diz("se for forehand", "if it's a forehand"), forte) +
       texto(xS - 8, 266, diz("se for backhand", "if it's a backhand"), forte),
   );
 }
 
 /** De quem são os pesos do desenho: ele muda enquanto o treino anda. */
-function deQuem(aula: Aula): string {
-  if (aula.prontas) return diz("Este aparelho não deu conta de treinar até o fim. O desenho mostra a rede do mesmo treino, só que já feito.", "This device could not finish the training. The drawing shows the network from the same training, done beforehand.");
-  return aula.treinou
-    ? diz(`O desenho mostra a rede que o seu aparelho acabou de treinar, em ${numero(aula.treinadas)} levas.`, `The drawing shows the network your device has just trained, in ${numero(aula.treinadas)} rounds.`)
-    : diz(`O desenho mostra a sua rede agora, com ${numero(aula.treinadas)} levas. Ele muda enquanto ela treina.`, `The drawing shows your network right now, after ${numero(aula.treinadas)} rounds. It changes as it trains.`);
+function deQuem(t: Treinador): string {
+  if (t.prontas) return diz("Este aparelho não deu conta de treinar até o fim. O desenho mostra a rede do mesmo treino, só que já feito.", "This device could not finish the training. The drawing shows the network from the same training, done beforehand.");
+  return t.treinou
+    ? diz(`O desenho mostra a rede que o seu aparelho acabou de treinar, em ${numero(t.treinadas)} levas.`, `The drawing shows the network your device has just trained, in ${numero(t.treinadas)} rounds.`)
+    : diz(`O desenho mostra a sua rede agora, com ${numero(t.treinadas)} levas. Ele muda enquanto ela treina.`, `The drawing shows your network right now, after ${numero(t.treinadas)} rounds. It changes as it trains.`);
 }
 
 /** Linha que segue o ponteiro e balão com os números da leva mais perto. `x` e `w` nas medidas do desenho. */
@@ -296,21 +296,21 @@ function maos(largo: boolean): string {
   const r = passo * 0.43;
   const linhas = 100 / colunas;
   const de100 = (v: number) => Math.round(v * 100);
-  const [livre, marcada] = [de100(numeros.livre.levas.at(-1)!.flick), de100(numeros.marcada.levas.at(-1)!.flick)];
-  const bloco = (y: number, flick: number, t: string) =>
-    texto(0, y, t, `font-size="${largo ? 19 : 15}" font-weight="600"`) + Array.from({ length: 100 }, (_, i) => disco(r + 1 + (i % colunas) * passo, y + 24 + Math.floor(i / colunas) * passo, r, i < flick ? -1 : 0)).join("");
+  const [livre, marcada] = [de100(numeros.livre.levas.at(-1)!.forehand), de100(numeros.marcada.levas.at(-1)!.forehand)];
+  const bloco = (y: number, forehand: number, t: string) =>
+    texto(0, y, t, `font-size="${largo ? 19 : 15}" font-weight="600"`) + Array.from({ length: 100 }, (_, i) => disco(r + 1 + (i % colunas) * passo, y + 24 + Math.floor(i / colunas) * passo, r, i < forehand ? -1 : 0)).join("");
   const alto = 44 + linhas * passo + 18;
-  const conta = (f: number) => (f === 100 ? diz("100 de flick", "100 flicks") : diz(`${f} de flick, ${100 - f} de backhand`, `${f} flicks, ${100 - f} backhands`));
+  const conta = (f: number) => (f === 100 ? diz("100 de forehand", "100 forehands") : diz(`${f} de forehand, ${100 - f} de backhand`, `${f} forehands, ${100 - f} backhands`));
   const [a, b] = [diz(`Campo livre: ${conta(livre)}`, `Open field: ${conta(livre)}`), diz(`Com marcador: ${conta(marcada)}`, `With a marker: ${conta(marcada)}`)];
   return svg(colunas * passo, alto * 2 + 6, diz(`De cada cem lançamentos. ${a}. ${b}.`, `Out of every hundred throws. ${a}. ${b}.`), bloco(20, livre, a) + bloco(20 + alto, marcada, b));
 }
 
 /** @returns o que chamar quando o treino anda, para o desenho da rede acompanhar */
-export function desenhar(aula: Aula): () => void {
+export function desenhar(t: Treinador): () => void {
   const largo = () => innerWidth >= 720;
   const aRede = () => {
-    caixa("de-quem").textContent = deQuem(aula);
-    caixa("desenho-rede").innerHTML = rede(aula.pesos.at(-1) ?? redes.marcada.at(-1)!.pesos, largo());
+    caixa("de-quem").textContent = deQuem(t);
+    caixa("desenho-rede").innerHTML = rede(t.pesos.at(-1) ?? redes.marcada.at(-1)!.pesos, largo());
   };
   const tudo = () => {
     aRede();

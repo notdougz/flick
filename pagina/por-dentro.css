@@ -1,0 +1,265 @@
+@import "./base.css";
+
+.cantos {
+  z-index: 1;
+}
+.dentro {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) clamp(20px, 4vw, 48px) clamp(40px, 6vw, 80px);
+}
+.dentro p {
+  max-width: 38em;
+  margin-top: 0.8em;
+  text-wrap: pretty;
+}
+.volta {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.dentro h1 {
+  margin-top: 0.15em;
+  font-size: clamp(3.1rem, 8.4vw, 6.6rem);
+  line-height: 1;
+  color: var(--titulo);
+}
+header p {
+  font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+  line-height: 1.45;
+}
+.dentro h2 {
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+  line-height: 1.1;
+  color: var(--titulo);
+}
+.bloco {
+  margin-top: clamp(44px, 5.6vw, 80px);
+}
+.lado-a-lado {
+  display: grid;
+  gap: 24px clamp(28px, 5vw, 64px);
+  align-items: center;
+}
+@media (min-width: 940px) {
+  .lado-a-lado {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
+  gap: 0 clamp(28px, 5vw, 72px);
+}
+
+/* o filme do treino, com a linha do tempo */
+.tela {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: 22px;
+  overflow: hidden;
+  background: var(--ceu);
+}
+#cena {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dentro .conta {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 7px 16px 8px 14px;
+  background: var(--papel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.conta:has(b:empty) {
+  display: none;
+}
+.conta b {
+  color: var(--titulo);
+  margin-right: 6px;
+}
+.dentro .fala {
+  min-height: 3.1em;
+  font-weight: 500;
+}
+@media (max-width: 620px) {
+  .tela {
+    aspect-ratio: 1;
+    margin-inline: calc(-1 * clamp(20px, 4vw, 48px));
+  }
+  .dentro .fala {
+    min-height: 4.7em;
+  }
+}
+.fita-do-tempo {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+#tocar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--titulo);
+}
+#tocar svg {
+  fill: currentColor;
+}
+#tocar .i-toca,
+#tocar.parado .i-pausa {
+  display: none;
+}
+#tocar.parado .i-toca {
+  display: block;
+}
+.barras {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 58px;
+}
+#barras {
+  position: absolute;
+  inset: 0 0 6px;
+  display: flex;
+  gap: 2px;
+}
+#barras i {
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(to top, var(--apagado) 3px, transparent 0);
+  position: relative;
+}
+#barras i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleY(var(--alto, 0));
+  transform-origin: 0 100%;
+  background: var(--livre);
+  opacity: 0.55;
+  transition: transform 0.3s;
+}
+#barras i.marcada::before {
+  background: var(--marcada);
+}
+#barras i.passou::before {
+  opacity: 1;
+}
+#barras i.marcada.primeira {
+  margin-left: 10px;
+}
+#barras i.agora::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8c1d3c 0 28%, #f3b431 0 46%, #ec7230 0 66%, #f9eed6 0);
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+#linha {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#linha:focus-visible + *,
+.barras:has(:focus-visible) {
+  outline: 3px solid var(--titulo);
+  outline-offset: 4px;
+}
+.desenho {
+  position: relative;
+  min-width: 0;
+}
+.desenho svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: Rubik, sans-serif;
+}
+.bloco .legenda {
+  max-width: none;
+  margin-bottom: 0.6em;
+}
+.legenda span {
+  display: inline-block;
+  margin-right: 1.4em;
+  white-space: nowrap;
+}
+.desenho .chave {
+  display: inline-block;
+  width: 30px;
+}
+.desenho text {
+  fill: var(--tinta);
+}
+.desenho .na-faixa {
+  fill: #3a1020;
+}
+.desenho .fraco {
+  fill: var(--tinta-2);
+}
+.bloco > .desenho {
+  margin-top: 28px;
+}
+.balao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 8px 12px;
+  background: var(--tinta);
+  color: var(--papel);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: nowrap;
+}
+details {
+  margin-top: 12px;
+}
+summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.rola {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 5px 22px 5px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--apagado);
+  white-space: nowrap;
+}
+.dentro .fim {
+  margin-top: 34px;
+}

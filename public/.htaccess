@@ -1,0 +1,32 @@
+# Site estático. Nada vem de fora: a CSP só deixa carregar o que está aqui.
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+AddType application/wasm .wasm
+AddType application/octet-stream .task
+AddType text/javascript .js .mjs
+AddType font/woff2 .woff2
+
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # tire esta linha, e o meta robots do index.html, no dia de aparecer no Google
+  Header always set X-Robots-Tag "noindex"
+
+  Header set Cache-Control "no-cache"
+  # o nome desses arquivos muda quando o conteúdo muda
+  <If "%{REQUEST_URI} =~ m#^/(assets|mao)/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
+
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain text/javascript application/javascript application/json image/svg+xml application/wasm
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/javascript application/json image/svg+xml application/wasm
+</IfModule>

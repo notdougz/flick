@@ -9,8 +9,11 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "pagina": "node scripts/mao.ts && vite",
+    "build": "node scripts/mao.ts && vite build",
+    "previa": "vite preview",
     "test": "node --test \"testes/*.test.ts\"",
-    "tipos": "tsc",
+    "tipos": "tsc && tsc -p pagina",
     "metodos": "node avaliacao/metodos.ts > dados/metodos.json",
     "treinar": "node avaliacao/treinar.ts",
     "numeros": "node avaliacao/numeros.ts > dados/numeros.json"

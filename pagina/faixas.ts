@@ -66,7 +66,7 @@ void main() {
   vec3 borda = cross(rumo, n);
   borda = dot(borda, borda) > 1e-9 ? normalize(borda) : vec3(1., 0., 0.);
   // sai fina da mão e abre no caminho, senão duzentas fitas viram um borrão em quem lança
-  float w = largura * mix(.1, 1., smoothstep(0., abre, length(p.xy)));
+  float w = largura * mix(.2, 1., smoothstep(0., abre, length(p.xy)));
   w *= mix(smoothstep(0., .35, position.x), 1., inteira);
   w *= step(1e-4, cabeca - rabo);
   vLado = position.y * .5 + .5;
@@ -94,9 +94,9 @@ void main() {
   vec3 cor = listras[vListra * 5 + k];
   vec3 outra = listras[vListra * 5 + min(k + 1, 4)];
   cor = mix(cor, outra, smoothstep(1. - borrao, 1. + borrao * .001, f) * .5);
-  // de longe a listra é mais fina que um ponto da tela: vale a mistura das cinco
-  vec3 mistura = (listras[vListra * 5] + listras[vListra * 5 + 1] + listras[vListra * 5 + 2] + listras[vListra * 5 + 3] + listras[vListra * 5 + 4]) / 5.;
-  gl_FragColor = vec4(mix(cor, mistura, smoothstep(.9, 2.6, borrao)) * vLuz, 1.);
+  // de longe a listra é mais fina que um ponto da tela: fica só a cor do meio, senão vira chuvisco
+  vec3 mistura = listras[vListra * 5 + 2];
+  gl_FragColor = vec4(mix(cor, mistura, smoothstep(.4, 1.1, borrao)) * vLuz, 1.);
 }`;
 
 const DISCO = /* glsl */ `
@@ -170,7 +170,7 @@ export class Faixas {
     sortes: { value: this.sortes },
     agora: { value: 0 },
     cauda: { value: 1.1 },
-    abre: { value: 16 },
+    abre: { value: 12 },
     largura: { value: 0.62 },
     raio: { value: 0.36 },
     sol: { value: new THREE.Vector2(1.5, -0.35) },

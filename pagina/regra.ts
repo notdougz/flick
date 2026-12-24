@@ -120,7 +120,7 @@ const VOLTA = 1.4;
  * voltar. A abertura e a inclinação que dão a volta no marcador saíram de uma busca com 100 campos.
  */
 export function doGesto(pontos: Ponto[], lado: 1 | -1, ritmo: number, achata: number): Resultado {
-  const r = lerGesto(pontos.map(({ x, y, t }) => ({ x: x / ritmo, y: y / ritmo, t })), lado);
+  const r = lerGesto(pontos, lado, ritmo);
   if (!r.ok) return r;
   const { rumo, barriga } = arco(pontos);
   const k = preso((Math.abs(barriga) - 0.04) / 0.08, [0, 1]);

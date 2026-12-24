@@ -15,13 +15,24 @@ export interface Ponto {
   t: number;
 }
 
-export type Resultado = { ok: true; lancamento: Lancamento; /** velocidade da mão ao soltar */ mao: number } | { ok: false; motivo: "curto" | "devagar" | "para-tras" };
+/**
+ * Por que o gesto não virou lançamento: andou pouco, parou antes de soltar, foi lento o caminho inteiro
+ * ou desceu a tela. Cada um pede uma coisa diferente de quem joga.
+ */
+export type Falha = "curto" | "parou" | "fraco" | "para-tras";
+export type Resultado =
+  | { ok: true; lancamento: Lancamento; /** velocidade da mão ao soltar */ mao: number; /** a maior velocidade do gesto */ pico: number }
+  | { ok: false; motivo: Falha };
 
 const GRAU = Math.PI / 180;
 /** só o fim do gesto conta: o que veio antes era preparo */
 const GESTO = 320;
 const SOLTURA = 90;
 const PONTOS_NA_SOLTURA = 5;
+/** arrasto menor que isto, em partes da área, é toque e não gesto */
+const CURTO = 0.06;
+/** até onde olhar para trás para saber se a mão chegou a embalar, em ms */
+const EMBALO = 1500;
 /** velocidade da mão, em áreas de jogo por segundo, do lançamento mais fraco ao mais forte */
 const MAO_LENTA = 0.7;
 const MAO_RAPIDA = 7;
@@ -66,22 +77,44 @@ function inicio(ps: Ponto[], janela: number, minimo: number): number {
   return i;
 }
 
+/** O tamanho do gesto inteiro, de ponta a ponta da caixa em que ele cabe. */
+function tamanho(ps: Ponto[]): number {
+  const xs = ps.map((p) => p.x);
+  const ys = ps.map((p) => p.y);
+  return Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
+/** A maior velocidade da mão no gesto, em janelas do tamanho da soltura. */
+function maiorVelocidade(ps: Ponto[]): number {
+  const fim = ps.at(-1)!.t;
+  let pico = 0;
+  let de = 0;
+  for (let i = 2; i < ps.length; i++) {
+    while (ps[i]!.t - ps[de]!.t > SOLTURA && i - de > 2) de++;
+    if (fim - ps[i]!.t > EMBALO) continue;
+    const { vx, vy } = velocidade(ps, de, i + 1);
+    pico = Math.max(pico, Math.hypot(vx, vy));
+  }
+  return pico;
+}
+
 /**
  * @param lado 1 é flick de destro (sai pela direita do corpo), -1 é backhand
+ * @param ritmo o quanto esta pessoa é mais rápida que a tabela; o tamanho do gesto não muda com ele
  */
-export function lerGesto(pontos: Ponto[], lado: 1 | -1 = 1): Resultado {
+export function lerGesto(pontos: Ponto[], lado: 1 | -1 = 1, ritmo = 1): Resultado {
   // aparelho que repete o mesmo instante estraga a conta da velocidade
-  const ps = pontos.filter((p, i) => i === 0 || p.t > pontos[i - 1]!.t);
-  if (ps.length < 3) return { ok: false, motivo: "curto" };
+  const ps = pontos.filter((p, i) => i === 0 || p.t > pontos[i - 1]!.t).map(({ x, y, t }) => ({ x: x / ritmo, y: y / ritmo, t }));
+  // o arrasto inteiro conta: quem arrastou bastante e parou no fim não fez um gesto curto
+  if (ps.length < 3 || tamanho(ps) * ritmo < CURTO) return { ok: false, motivo: "curto" };
   const g = inicio(ps, GESTO, 3);
-  const comeco = ps[g]!;
-  const fim = ps.at(-1)!;
-  if (Math.hypot(fim.x - comeco.x, fim.y - comeco.y) < 0.06) return { ok: false, motivo: "curto" };
 
   const s = Math.max(inicio(ps, SOLTURA, PONTOS_NA_SOLTURA), g);
   const { vx, vy } = velocidade(ps, s, ps.length);
   const v = Math.hypot(vx, vy);
-  if (v < MAO_LENTA * 0.6) return { ok: false, motivo: "devagar" };
+  const pico = Math.max(maiorVelocidade(ps), v);
+  const minima = MAO_LENTA * 0.6;
+  if (v < minima) return { ok: false, motivo: pico > minima * 1.5 ? "parou" : "fraco" };
   if (vy <= 0) return { ok: false, motivo: "para-tras" };
 
   // mão duas vezes mais rápida não é disco duas vezes mais rápido: o braço satura
@@ -98,7 +131,7 @@ export function lerGesto(pontos: Ponto[], lado: 1 | -1 = 1): Resultado {
   const folga = 6 * GRAU;
   const limpa = Math.sign(curva) * Math.max(Math.abs(curva) - folga, 0);
 
-  return { ok: true, mao: v, lancamento: braco(forca, direcao, limpa * 0.75, lado) };
+  return { ok: true, mao: v, pico, lancamento: braco(forca, direcao, limpa * 0.75, lado) };
 }
 
 /** O que o braço completa sozinho: subida, nariz e giro saem da força. */

@@ -76,14 +76,33 @@ test("flick e backhand saem de lados diferentes e giram ao contrário", () => {
 test("o que não é lançamento não lança", () => {
   assert.deepEqual(lerGesto([]), { ok: false, motivo: "curto" });
   assert.deepEqual(lerGesto(gesto({ v: 0.1 })), { ok: false, motivo: "curto" });
-  assert.deepEqual(lerGesto(gesto({ v: 0.35, ms: 320 })), { ok: false, motivo: "devagar" });
   assert.deepEqual(lerGesto(gesto({ angulo: 180 })), { ok: false, motivo: "para-tras" });
-  const parou = gesto({});
-  const p = parou.at(-1)!;
-  for (let i = 1; i <= 10; i++) parou.push({ x: p.x, y: p.y, t: p.t + i * 16 });
-  assert.equal(lerGesto(parou).ok, false);
   const repetido = gesto({}).flatMap((q) => [q, q]);
   assert.ok(lerGesto(repetido).ok);
+});
+
+/** o mesmo gesto, com a mão parada no fim por `ms` */
+function parando(ps: Ponto[], ms: number, hz = 60): Ponto[] {
+  const p = ps.at(-1)!;
+  return [...ps, ...Array.from({ length: Math.ceil((ms * hz) / 1000) }, (_, i) => ({ ...p, t: p.t + ((i + 1) * 1000) / hz }))];
+}
+
+test("cada gesto que falha diz o motivo certo", () => {
+  const motivo = (ps: Ponto[], ritmo = 1) => {
+    const r = lerGesto(ps, 1, ritmo);
+    return r.ok ? "lançou" : r.motivo;
+  };
+  // um toque, ou um arrasto que nem saiu do lugar
+  assert.equal(motivo(gesto({ v: 1, ms: 50 })), "curto");
+  // arrasto longo que parou antes de soltar: parou, e não curto, por mais que tenha esperado
+  for (const espera of [120, 200, 600, 1400]) assert.equal(motivo(parando(gesto({ v: 1.7 }), espera)), "parou", `esperou ${espera} ms`);
+  // o navegador só manda evento quando a mão mexe: a parada chega como um ponto só, na hora de soltar
+  const solto = gesto({ v: 1.7 });
+  assert.equal(motivo([...solto, { ...solto.at(-1)!, t: solto.at(-1)!.t + 200 }]), "parou");
+  // foi devagar do começo ao fim
+  assert.equal(motivo(gesto({ v: 0.3, ms: 900 })), "fraco");
+  // quem é rápido no aquecimento não ganha um gesto "curto" por isso
+  assert.equal(motivo(parando(gesto({ v: 1.7, ms: 150 }), 200), 2.6), "parou");
 });
 
 test("na câmera, acha a hora de soltar", () => {

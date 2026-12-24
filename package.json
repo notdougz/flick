@@ -1,0 +1,19 @@
+{
+  "name": "flick",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Duzentos discos de frisbee aprendem a voar no seu navegador. Depois é a sua vez de lançar.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"testes/*.test.ts\"",
+    "tipos": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,228 @@
+{
+ "campos": 1000,
+ "alcance": 1.5,
+ "livre": {
+  "levas": [
+   {
+    "leva": 0,
+    "mediana": 9.52,
+    "dentro": 0.008,
+    "barrados": 0,
+    "chegada": 5.8
+   },
+   {
+    "leva": 1,
+    "mediana": 8.08,
+    "dentro": 0.013,
+    "barrados": 0,
+    "chegada": 6
+   },
+   {
+    "leva": 2,
+    "mediana": 6.7,
+    "dentro": 0.023,
+    "barrados": 0,
+    "chegada": 6.4
+   },
+   {
+    "leva": 3,
+    "mediana": 5.49,
+    "dentro": 0.039,
+    "barrados": 0,
+    "chegada": 6.8
+   },
+   {
+    "leva": 5,
+    "mediana": 3.76,
+    "dentro": 0.09,
+    "barrados": 0,
+    "chegada": 7.9
+   },
+   {
+    "leva": 8,
+    "mediana": 2.35,
+    "dentro": 0.242,
+    "barrados": 0,
+    "chegada": 8.9
+   },
+   {
+    "leva": 12,
+    "mediana": 2.36,
+    "dentro": 0.316,
+    "barrados": 0,
+    "chegada": 10
+   },
+   {
+    "leva": 20,
+    "mediana": 1.42,
+    "dentro": 0.517,
+    "barrados": 0,
+    "chegada": 11.4
+   },
+   {
+    "leva": 30,
+    "mediana": 0.67,
+    "dentro": 0.779,
+    "barrados": 0,
+    "chegada": 11.5
+   },
+   {
+    "leva": 50,
+    "mediana": 0.63,
+    "dentro": 0.873,
+    "barrados": 0,
+    "chegada": 11.2
+   },
+   {
+    "leva": 80,
+    "mediana": 0.57,
+    "dentro": 0.933,
+    "barrados": 0,
+    "chegada": 11.5
+   },
+   {
+    "leva": 120,
+    "mediana": 0.48,
+    "dentro": 0.931,
+    "barrados": 0,
+    "chegada": 9.8
+   },
+   {
+    "leva": 200,
+    "mediana": 0.41,
+    "dentro": 0.971,
+    "barrados": 0,
+    "chegada": 10.1
+   },
+   {
+    "leva": 300,
+    "mediana": 0.33,
+    "dentro": 0.989,
+    "barrados": 0,
+    "chegada": 10.8
+   },
+   {
+    "leva": 600,
+    "mediana": 0.3,
+    "dentro": 0.985,
+    "barrados": 0,
+    "chegada": 11
+   },
+   {
+    "leva": 1200,
+    "mediana": 0.25,
+    "dentro": 0.984,
+    "barrados": 0,
+    "chegada": 11.4
+   }
+  ],
+  "retoDeTabela": {
+   "mediana": 1.35,
+   "dentro": 0.556,
+   "barrados": 0,
+   "chegada": 6.1
+  },
+  "melhorDe200Sorteadas": {
+   "mediana": 12.83,
+   "dentro": 0.016,
+   "barrados": 0,
+   "chegada": 12.2
+  },
+  "teto": {
+   "campos": 100,
+   "mediana": 0.001,
+   "dentro": 1
+  }
+ },
+ "marcada": {
+  "levas": [
+   {
+    "leva": 0,
+    "mediana": 13.66,
+    "dentro": 0.316,
+    "barrados": 0.626,
+    "chegada": 0
+   },
+   {
+    "leva": 5,
+    "mediana": 5.23,
+    "dentro": 0.16,
+    "barrados": 0.326,
+    "chegada": 8.4
+   },
+   {
+    "leva": 10,
+    "mediana": 3.87,
+    "dentro": 0.167,
+    "barrados": 0.14,
+    "chegada": 8.8
+   },
+   {
+    "leva": 20,
+    "mediana": 2.38,
+    "dentro": 0.279,
+    "barrados": 0.05,
+    "chegada": 10.1
+   },
+   {
+    "leva": 40,
+    "mediana": 1.94,
+    "dentro": 0.384,
+    "barrados": 0.061,
+    "chegada": 10.9
+   },
+   {
+    "leva": 80,
+    "mediana": 1.39,
+    "dentro": 0.543,
+    "barrados": 0.032,
+    "chegada": 10
+   },
+   {
+    "leva": 150,
+    "mediana": 1.1,
+    "dentro": 0.673,
+    "barrados": 0.031,
+    "chegada": 10.1
+   },
+   {
+    "leva": 300,
+    "mediana": 0.99,
+    "dentro": 0.69,
+    "barrados": 0.004,
+    "chegada": 10.5
+   },
+   {
+    "leva": 600,
+    "mediana": 0.7,
+    "dentro": 0.862,
+    "barrados": 0.009,
+    "chegada": 10.4
+   },
+   {
+    "leva": 1200,
+    "mediana": 0.57,
+    "dentro": 0.916,
+    "barrados": 0.01,
+    "chegada": 10.8
+   }
+  ],
+  "retoDeTabela": {
+   "mediana": 13.75,
+   "dentro": 0.203,
+   "barrados": 0.631,
+   "chegada": 0
+  },
+  "melhorDe200Sorteadas": {
+   "mediana": 15.82,
+   "dentro": 0.003,
+   "barrados": 0.148,
+   "chegada": 11.1
+  },
+  "teto": {
+   "campos": 100,
+   "mediana": 0.001,
+   "dentro": 1
+  }
+ }
+}

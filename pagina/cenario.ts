@@ -27,9 +27,15 @@ export const SERRAS = [
 ] as const;
 export const SERRA_ATE = 330;
 
-/** Onde fica pintado cada número na grama, e o quanto ele gira. */
-export function numeroNoChao(m: number): { x: number; z: number; gira: number } {
-  const a = (m === 10 ? 47 : 40) * (Math.PI / 180);
-  return { x: Math.sin(a) * (m - 2.6), z: -Math.cos(a) * (m - 2.6), gira: -a * 0.75 };
-}
-export const NUMEROS = [10, 20, 30, 40];
+/**
+ * O campo oficial, em metros: 100 por 37, com uma zona de pontuação de 18 em cada ponta (figura 1 das
+ * regras da WFDF). Quem lança está em (0, 0), a dez metros da linha do gol.
+ */
+export const LADO = 18.5;
+export const GOL = 10;
+export const FUNDO = GOL + 18;
+export const OUTRO_FUNDO = FUNDO - 100;
+/** meia largura da linha pintada */
+export const LINHA = 0.09;
+/** os cones ficam nos cantos da zona de pontuação */
+export const CONES: [x: number, y: number][] = [-LADO, LADO].flatMap((x) => [[x, GOL] as [number, number], [x, FUNDO] as [number, number]]);

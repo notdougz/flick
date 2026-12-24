@@ -6,7 +6,7 @@
  * (x direita, y frente, z cima) entra como (x, z, -y).
  */
 import { SEGUNDOS_POR_PONTO } from "../src/campo.ts";
-import { LUA, NUMEROS, SERRAS, SERRA_ATE, SOL, astro, numeroNoChao } from "./cenario.ts";
+import { CONES, FUNDO, GOL, LADO, LINHA, LUA, OUTRO_FUNDO, SERRAS, SERRA_ATE, SOL, astro } from "./cenario.ts";
 import type { Lugar, Olhar, Palco } from "./palco.ts";
 import { posar, type Pessoa, type Pincel } from "./pose.ts";
 import { CORES, DIA, LISTRAS, NOITE, type Tema } from "./tema.ts";
@@ -57,6 +57,7 @@ export class Plano implements Palco, Pincel {
   private nitidez = 1;
   private aros: { x: number; y: number; raio: number; cor: string }[] = [];
   private mastros: Lugar[] = [];
+  private oficial = false;
 
   // a câmera: onde está, para onde vai e os três eixos dela
   private readonly olhando = { de: [0, 9, 13], para: [0, 0, -19], lente: 36 };
@@ -78,7 +79,6 @@ export class Plano implements Palco, Pincel {
   constructor(tela: HTMLCanvasElement) {
     this.tela = tela;
     this.g = this.frente = tela.getContext("2d", { alpha: false })!;
-    void document.fonts.load("40px Shrikhand").then(() => (this.fundoVale = false));
   }
 
   vestir(noite: boolean): void {
@@ -247,7 +247,7 @@ export class Plano implements Palco, Pincel {
     g.fillStyle = tema.ceu;
     g.fillRect(0, 0, largura, altura);
     const s = astro(tema === NOITE, largura / altura);
-    this.ver(s.x, s.y, s.z);
+    this.ver(s.x + (this.alvo.sol ?? 0), s.y, s.z);
     for (let k = 4; k >= 0; k--) {
       g.fillStyle = tema.sol[k]!;
       g.beginPath();
@@ -275,42 +275,55 @@ export class Plano implements Palco, Pincel {
       this.oval(0, -21, 27, 31);
       g.clip();
     }
+    if (this.oficial) {
+      this.retangulo(LADO, OUTRO_FUNDO, FUNDO);
+      g.clip();
+    }
     [50, 45, 35, 25, 15, 5].forEach((raio, i) => {
       this.oval(0, 0, raio, raio);
       g.fillStyle = i % 2 ? tema.campoA : tema.campoB;
       g.fill();
     });
     g.restore();
+    if (!this.oficial) return;
     g.fillStyle = tema.linha;
-    g.globalAlpha = 0.55;
-    for (const m of NUMEROS) {
-      // a linha tem 14 cm no chão, e nunca menos de um ponto na tela
-      this.ver(0, 0, -m);
-      const meio = Math.max(0.07, 0.6 / this.pk);
-      this.oval(0, 0, m + meio, m + meio);
-      this.noChao(Array.from({ length: 96 }, (_, i) => [(m - meio) * Math.sin((i * Math.PI) / 48), -(m - meio) * Math.cos((i * Math.PI) / 48)]));
-      g.fill("evenodd");
+    g.globalAlpha = 0.85;
+    // a linha tem a largura dela no chão, e nunca menos de um ponto na tela
+    for (const y of [GOL, FUNDO]) {
+      this.ver(0, 0, -y);
+      const alto = Math.max(LINHA, (0.6 * this.pz) / (this.pk * Math.max(this.olhando.de[1]!, 1)));
+      this.retangulo(LADO, y - alto, y + alto);
+      g.fill();
     }
-    g.globalAlpha = 0.7;
-    g.font = "104px Shrikhand";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    for (const m of NUMEROS) {
-      const { x, z, gira } = numeroNoChao(m);
-      this.ver(x, 0, z);
-      if (this.pz < 2) continue;
-      const [cx, cy] = [this.px, this.py];
-      // um metro para o lado e um metro para o fundo, na tela
-      this.ver(x + Math.cos(gira), 0, z - Math.sin(gira));
-      const [lx, ly] = [this.px - cx, this.py - cy];
-      this.ver(x - Math.sin(gira), 0, z - Math.cos(gira));
-      const [fx, fy] = [this.px - cx, this.py - cy];
-      const n = this.nitidez;
-      g.setTransform((lx / 40) * n, (ly / 40) * n, (-fx / 23.5) * n, (-fy / 23.5) * n, cx * n, cy * n);
-      g.fillText(String(m), 0, 6);
+    for (const s of [-1, 1]) {
+      this.ver(s * LADO, 0, -FUNDO);
+      const meia = Math.max(LINHA, 0.6 / this.pk);
+      g.beginPath();
+      this.noChao([[s * LADO - LINHA, -OUTRO_FUNDO], [s * LADO + LINHA, -OUTRO_FUNDO], [s * LADO + meia, -FUNDO], [s * LADO - meia, -FUNDO]]);
+      g.fill();
     }
-    this.inteiro();
     g.globalAlpha = 1;
+    g.fillStyle = CORES.LARANJA;
+    for (const [x, y] of CONES) {
+      this.ver(x, 0, -y);
+      const k = this.pk;
+      g.beginPath();
+      g.moveTo(this.px - 0.22 * k, this.py);
+      g.lineTo(this.px, this.py - 0.42 * k);
+      g.lineTo(this.px + 0.22 * k, this.py);
+      g.fill();
+    }
+  }
+
+  /** Um pedaço do campo, de um lado ao outro, entre duas distâncias de quem lança. */
+  private retangulo(lado: number, de: number, ate: number): void {
+    this.g.beginPath();
+    this.noChao([[-lado, -de], [lado, -de], [lado, -ate], [-lado, -ate]]);
+  }
+
+  linhas(sim: boolean): void {
+    this.oficial = sim;
+    this.fundoVale = false;
   }
 
   private pintarAros(): void {
@@ -482,8 +495,10 @@ export class Plano implements Palco, Pincel {
       for (let i = 0; i < v.quantos; i++) {
         const [rabo, cabeca, inteira] = this.trecho(v, i);
         if (cabeca - rabo < 0.03) continue;
-        this.bordas(v, i, rabo, cabeca, inteira, 6, true);
-        this.contorno(6, 0);
+        // um disco sozinho no campo tem a sombra olhada de perto
+        const trechos = v.quantos > 4 ? 6 : TRECHOS;
+        this.bordas(v, i, rabo, cabeca, inteira, trechos, true);
+        this.contorno(trechos, 0);
       }
       g.fill();
     }

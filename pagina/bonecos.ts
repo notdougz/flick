@@ -8,7 +8,8 @@ import * as THREE from "three";
 import { posar, type Pessoa, type Pincel } from "./pose.ts";
 
 const POR_PESSOA = 11;
-const BOLAS = 3;
+/** cabeça, cabelo e o disco na mão */
+const BOLAS = 5;
 
 const VERTICE = /* glsl */ `
 varying vec3 vCor;

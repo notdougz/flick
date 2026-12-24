@@ -1,7 +1,7 @@
-/** O palco: campo em arcos de dez em dez metros, sol listrado, gente, vento e discos. */
+/** O palco: campo oficial com a grama cortada em arcos, sol listrado, gente, vento e discos. */
 import * as THREE from "three";
 import { Bonecos } from "./bonecos.ts";
-import { LUA, NUMEROS, SERRAS, SERRA_ATE, SOL, astro, numeroNoChao } from "./cenario.ts";
+import { CONES, FUNDO, GOL, LADO, LINHA, LUA, OUTRO_FUNDO, SERRAS, SERRA_ATE, SOL, astro } from "./cenario.ts";
 import { Faixas } from "./faixas.ts";
 import type { Lugar, Olhar, Palco } from "./palco.ts";
 import type { Pessoa } from "./pose.ts";
@@ -15,10 +15,16 @@ const vetor = (hex: string) => {
   return new THREE.Vector3(c.r, c.g, c.b);
 };
 
+const real = (v: number) => v.toFixed(3);
 const CHAO_COR = /* glsl */ `
+#define LADO ${real(LADO)}
+#define GOL ${real(GOL)}
+#define FUNDO ${real(FUNDO)}
+#define OUTRO_FUNDO (${real(OUTRO_FUNDO)})
+#define LINHA ${real(LINHA)}
 varying vec3 vP;
 uniform vec3 campoA, campoB, campoFora, linha;
-uniform float refletor;
+uniform float refletor, linhas;
 void main() {
   float d = length(vP.xz);
   float f = fwidth(d);
@@ -32,10 +38,19 @@ void main() {
     float l = length(e);
     fora = max(fora, smoothstep(1. - fwidth(l), 1. + fwidth(l), l));
   }
+  // fora das quatro linhas a grama é outra
+  vec2 q = vec2(abs(vP.x), -vP.z);
+  vec2 g = fwidth(q);
+  float dentro = min(LADO - q.x, min(FUNDO - q.y, q.y - OUTRO_FUNDO));
+  float h = max(g.x, g.y);
+  fora = max(fora, linhas * (1. - smoothstep(-h, h, dentro)));
   cor = mix(cor, campoFora, fora);
-  float perto = abs(d - 10. * floor(faixa + .5));
-  float risco = (1. - smoothstep(.07, .07 + f, perto)) * step(5., d) * step(d, 45.);
-  cor = mix(cor, linha, risco * .55);
+  // a linha tem a largura dela, e nunca menos de um ponto na tela
+  vec2 meia = max(vec2(LINHA), g * .6);
+  float lateral = (1. - smoothstep(meia.x, meia.x + g.x, abs(q.x - LADO))) * step(OUTRO_FUNDO, q.y) * step(q.y, FUNDO + LINHA);
+  float gol = min(abs(q.y - GOL), abs(q.y - FUNDO));
+  float travessa = (1. - smoothstep(meia.y, meia.y + g.y, gol)) * step(q.x, LADO + LINHA);
+  cor = mix(cor, linha, linhas * max(lateral, travessa) * .85);
   gl_FragColor = vec4(cor, 1.);
 }`;
 
@@ -93,12 +108,13 @@ export class Cena implements Palco {
   private readonly chao: THREE.ShaderMaterial;
   private readonly sol: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly serras: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>[];
-  private readonly numeros: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  private readonly cones = new THREE.Group();
   private readonly aros: THREE.InstancedMesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly mastros: THREE.InstancedMesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   private readonly fitinhas: THREE.InstancedBufferGeometry;
   private readonly fitinha: THREE.ShaderMaterial;
   private readonly olhando = { de: new THREE.Vector3(0, 9, 13), para: new THREE.Vector3(0, 0, -19), lente: 36 };
+  private solAnda = 0;
   private readonly alvo = { de: new THREE.Vector3(0, 9, 13), para: new THREE.Vector3(0, 0, -19), lente: 36 };
   private readonly m = new THREE.Matrix4();
   private readonly ponto = new THREE.Vector3();
@@ -114,7 +130,7 @@ export class Cena implements Palco {
     this.chao = new THREE.ShaderMaterial({
       vertexShader: "varying vec3 vP; void main() { vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }",
       fragmentShader: CHAO_COR,
-      uniforms: { campoA: { value: vetor("#000") }, campoB: { value: vetor("#000") }, campoFora: { value: vetor("#000") }, linha: { value: vetor("#000") }, refletor: { value: 0 } },
+      uniforms: { campoA: { value: vetor("#000") }, campoB: { value: vetor("#000") }, campoFora: { value: vetor("#000") }, linha: { value: vetor("#000") }, refletor: { value: 0 }, linhas: { value: 0 } },
     });
     const plano = new THREE.Mesh(new THREE.PlaneGeometry(700, 420), this.chao);
     plano.rotation.x = -Math.PI / 2;
@@ -176,32 +192,19 @@ export class Cena implements Palco {
     fitas.renderOrder = 3;
     this.mundo.add(fitas);
 
-    this.mundo.add(this.faixas.grupo, this.bonecos.grupo);
+    for (const [x, y] of CONES) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 12).translate(0, 0.21, 0), new THREE.MeshBasicMaterial({ color: "#ec7230" }));
+      c.position.set(x, 0, -y);
+      this.cones.add(c);
+    }
+    this.cones.visible = false;
+    this.mundo.add(this.cones, this.faixas.grupo, this.bonecos.grupo);
     this.vestir(false);
   }
 
-  /** Os números pintados na grama. Espera a letra do cartaz carregar. */
-  pintarNumeros(): void {
-    for (const m of NUMEROS) {
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 128;
-      const g = c.getContext("2d")!;
-      g.font = "104px Shrikhand";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillStyle = "#f7ead0";
-      g.fillText(String(m), 128, 70);
-      const textura = new THREE.CanvasTexture(c);
-      textura.anisotropy = 8;
-      const n = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2 * 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura, transparent: true, opacity: 0.7, depthWrite: false }));
-      const { x, z, gira } = numeroNoChao(m);
-      n.position.set(x, 0.015, z);
-      n.rotation.y = gira;
-      n.renderOrder = 0;
-      this.numeros.push(n);
-      this.mundo.add(n);
-    }
+  linhas(sim: boolean): void {
+    this.chao.uniforms.linhas!.value = sim ? 1 : 0;
+    this.cones.visible = sim;
   }
 
   get gente(): Pessoa[] {
@@ -241,7 +244,7 @@ export class Cena implements Palco {
 
   private pendurar(): void {
     const { x, y, z, tamanho } = astro(this.noite, this.largura / this.altura);
-    this.sol.position.set(x, y, z);
+    this.sol.position.set(x + this.solAnda, y, z);
     this.sol.scale.setScalar(tamanho);
   }
 
@@ -261,6 +264,8 @@ export class Cena implements Palco {
     this.alvo.de.set(...o.de);
     this.alvo.para.set(...o.para);
     this.alvo.lente = o.lente;
+    this.solAnda = o.sol ?? 0;
+    this.pendurar();
     if (ja) {
       this.olhando.de.copy(this.alvo.de);
       this.olhando.para.copy(this.alvo.para);

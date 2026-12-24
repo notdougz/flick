@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Duzentos discos de frisbee aprendem a voar no seu navegador. Depois é a sua vez de lançar.",
+  "description": "Uma rede neural aprende a lançar frisbee, ao vivo, no seu navegador. Depois você joga contra ela.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18"
@@ -17,7 +17,9 @@
     "tipos": "tsc && tsc -p pagina",
     "metodos": "node avaliacao/metodos.ts > dados/metodos.json",
     "treinar": "node avaliacao/treinar.ts",
-    "numeros": "node avaliacao/numeros.ts > dados/numeros.json"
+    "numeros": "node avaliacao/numeros.ts > dados/numeros.json",
+    "furos": "node avaliacao/furos.ts > dados/furos.json",
+    "partidas": "node avaliacao/partidas.ts > dados/partidas.json"
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^5.3.1",

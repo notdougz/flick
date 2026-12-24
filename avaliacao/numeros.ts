@@ -1,13 +1,16 @@
 /**
- * Os números do README, em 1.000 campos que nenhum treino viu.
+ * Os números do README e da página, em 1.000 campos que nenhum treino viu. As levas são as do treino que
+ * a página faz (dados/redes.json), e outras dez sementes dizem se ele foi sorte.
  *
  *     node avaliacao/numeros.ts > dados/numeros.json
  */
 import { ALCANCE, Campo, type Cenario, type Licao } from "../src/campo.ts";
 import type { Lancamento } from "../src/disco.ts";
+import { LIVRE, MARCADA, SEMENTE } from "../src/licoes.ts";
 import { medir, medirRede, provas } from "../src/medir.ts";
 import { MAO, PESOS, SAIDAS, novoLancamento, soltar } from "../src/rede.ts";
 import { Sorte } from "../src/sorte.ts";
+import { Treino } from "../src/treino.ts";
 import redes from "../dados/redes.json" with { type: "json" };
 
 const GRAU = Math.PI / 180;
@@ -16,6 +19,7 @@ const arredonda = (m: ReturnType<typeof medir>) => ({
   dentro: Number(m.dentro.toFixed(3)),
   barrados: Number(m.barrados.toFixed(3)),
   chegada: Number(m.chegada.toFixed(1)),
+  flick: Number(m.flick.toFixed(3)),
 });
 
 /** Quem sabe lançar reto: força e mira de tabela para cada distância, feita sem vento. */
@@ -67,7 +71,21 @@ function teto(cenarios: Cenario[]) {
   }).sort((a, b) => a - b);
 }
 
-const saida: Record<string, unknown> = { campos: 1000, alcance: ALCANCE };
+/** O treino inteiro com outras dez sementes. Demora uns cinco minutos. */
+function outrasSementes() {
+  const fim: Record<Licao, number[]> = { livre: [], marcada: [] };
+  for (let semente = 101; semente <= 110; semente++) {
+    const t = new Treino(semente);
+    for (const [licao, levas] of [["livre", LIVRE], ["marcada", MARCADA]] as const) {
+      for (let i = levas.at(-1)!; i > 0; i--) t.leva(licao);
+      fim[licao].push(medirRede(t.pesos, licao).dentro);
+    }
+  }
+  const resume = (v: number[]) => ({ media: Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(3)), pior: Math.min(...v), melhor: Math.max(...v) });
+  return { quantas: fim.livre.length, livre: resume(fim.livre), marcada: resume(fim.marcada) };
+}
+
+const saida: Record<string, unknown> = { campos: 1000, alcance: ALCANCE, semente: SEMENTE, outrasSementes: outrasSementes() };
 const reto = deTabela();
 for (const licao of ["livre", "marcada"] as const) {
   const t = teto(provas[licao].slice(0, 100));

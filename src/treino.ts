@@ -25,11 +25,30 @@ const CUIDADO = 0.05;
 const PASSO_DOS_PESOS = 0.03;
 const MEIA_VIDA = 60;
 
+/**
+ * O último bit de Math.exp, log e seno muda de um navegador para outro, e o treino amplia essa diferença
+ * até virar outra rede. Cortar o que se acumula em 17 bits a cada leva apaga o ruído: a mesma semente dá
+ * o mesmo treino no Chrome e no Safari. São só soma e multiplicação, que todos fazem igual.
+ */
+const CORTE = 2 ** 36 + 1;
+const cortar = (v: number): number => {
+  const c = CORTE * v;
+  return c - (c - v);
+};
+
 export interface Leva {
   numero: number;
   cenarios: Cenario[];
   /** o resultado dos 200 discos; é o mesmo objeto a cada leva, então copie o que for guardar */
   campo: Campo;
+}
+
+/** Volta atrás em uma decisão do treino, para medir o que ela mudou (avaliacao/furos.ts). A página não usa. */
+export interface SemConserto {
+  /** a nota só olha a distância, e não a velocidade de chegada */
+  semPressa?: boolean;
+  /** flick e backhand dividem a mesma saída da rede */
+  umaSaida?: boolean;
 }
 
 /** Os pares ficam lado a lado: 2p é o jeito sorteado, 2p + 1 é o contrário. */
@@ -52,9 +71,11 @@ export class Treino {
   /** leva em que a lição começou: matéria nova pede ousadia de novo */
   private desde = 0;
   private licao: Licao = "livre";
+  private readonly sem: SemConserto;
 
   /** Com `pesos`, `numero` e `licao`, continua de uma rede guardada como se tivesse treinado até ali. */
-  constructor(semente: number, { trilhas = false, pesos, numero = 0, licao = "livre" }: { trilhas?: boolean; pesos?: ArrayLike<number>; numero?: number; licao?: Licao } = {}) {
+  constructor(semente: number, { trilhas = false, pesos, numero = 0, licao = "livre", sem = {} }: { trilhas?: boolean; pesos?: ArrayLike<number>; numero?: number; licao?: Licao; sem?: SemConserto } = {}) {
+    this.sem = sem;
     this.sorte = new Sorte(semente);
     this.numero = numero;
     this.licao = licao;
@@ -76,6 +97,7 @@ export class Treino {
     this.lancar(cenarios, ousadia);
     this.campo.voar();
     this.aprender(cenarios, PASSO_DOS_PESOS / (1 + idade / MEIA_VIDA));
+    if (this.sem.umaSaida) this.igualar();
     return { numero: this.numero, cenarios, campo: this.campo };
   }
 
@@ -88,6 +110,7 @@ export class Treino {
       for (let lado = 0; lado < 2; lado++) {
         const quanto = lado ? -ousadia : ousadia;
         for (let o = 0; o < SAIDAS; o++) tentativa[o] = saida[o]! + quanto * mexida[p * SAIDAS + o]!;
+        if (this.sem.umaSaida) tentativa.copyWithin(POR_MAO, 0, POR_MAO);
         campo.lancar(p * 2 + lado, soltar(tentativa, l), c);
       }
     }
@@ -95,7 +118,7 @@ export class Treino {
 
   private aprender(cenarios: Cenario[], passo: number): void {
     const { pesos, puxao, acerto, mexida, media, variacao, campo, nota } = this;
-    for (let i = 0; i < DISCOS_POR_LEVA; i++) nota[i] = campo.nota(i);
+    for (let i = 0; i < DISCOS_POR_LEVA; i++) nota[i] = this.sem.semPressa ? campo.erro[i]! : campo.nota(i);
     puxao.fill(0);
     for (let t = 0; t < ALVOS_POR_LEVA; t++) {
       for (let k = 0; k < DISCOS_POR_ALVO; k++) this.fila[k] = (t + (k >> 1) * ALVOS_POR_LEVA) * 2 + (k & 1);
@@ -108,7 +131,7 @@ export class Treino {
         const vantagem = Math.log((comum + 0.5) / (nota[i]! + 0.5));
         const forca = vantagem * Math.log((MELHORES + 0.5) / (j + 1)) * (i & 1 ? -1 : 1);
         const m = (i >> 1) * SAIDAS;
-        const mao = campo.discos.giro[i]! > 0 ? 0 : POR_MAO;
+        const mao = campo.discos.giro[i]! > 0 || this.sem.umaSaida ? 0 : POR_MAO;
         for (let o = mao; o < mao + POR_MAO; o++) acerto[o]! += forca * mexida[m + o]!;
         acerto[QUAL_MAO]! += forca * mexida[m + QUAL_MAO]!;
       }
@@ -131,9 +154,16 @@ export class Treino {
     const k = this.numero;
     for (let i = 0; i < PESOS; i++) {
       const g = puxao[i]! / PARES;
-      media[i] = 0.9 * media[i]! + 0.1 * g;
-      variacao[i] = 0.99 * variacao[i]! + 0.01 * g * g;
-      pesos[i]! += (passo * (media[i]! / (1 - 0.9 ** k))) / (Math.sqrt(variacao[i]! / (1 - 0.99 ** k)) + 1e-8);
+      media[i] = cortar(0.9 * media[i]! + 0.1 * g);
+      variacao[i] = cortar(0.99 * variacao[i]! + 0.01 * g * g);
+      pesos[i] = cortar(pesos[i]! + (passo * (media[i]! / (1 - 0.9 ** k))) / (Math.sqrt(variacao[i]! / (1 - 0.99 ** k)) + 1e-8));
     }
+  }
+
+  /** Uma saída só para as duas mãos: o backhand fica com os pesos do flick. */
+  private igualar(): void {
+    const linha = ESCONDIDOS + ENTRADAS;
+    const de = ENTRADAS * ESCONDIDOS;
+    this.pesos.copyWithin(de + POR_MAO * linha, de, de + POR_MAO * linha);
   }
 }

@@ -6,7 +6,8 @@
  *     t.postMessage({ tipo: "leva", licao: "livre", escondidas: 0 });
  *
  * `prova` lança uma vez para 200 lugares novos com a rede do jeito que está, sem ensinar nada.
- * `escondidas` são levas que rodam sem mandar as trilhas, para acelerar o meio do treino.
+ * `escondidas` são levas que rodam sem mandar as trilhas, para acelerar o meio do treino. `adiantar` faz
+ * o mesmo e não manda leva nenhuma: serve para a página saber em que pé está o treino.
  */
 import { Campo, sortear, type Cenario, type Licao } from "./campo.ts";
 import { decidir } from "./rede.ts";
@@ -16,6 +17,7 @@ import { DISCOS_POR_LEVA, Treino } from "./treino.ts";
 export type Pedido =
   | { tipo: "comecar"; semente: number; pesos?: number[]; numero?: number; licao?: Licao }
   | { tipo: "prova"; licao: Licao; semente: number }
+  | { tipo: "adiantar"; licao: Licao; levas: number }
   | { tipo: "leva"; licao: Licao; escondidas?: number };
 
 export interface LevaPronta {
@@ -43,6 +45,10 @@ export function atender(pedido: Pedido): LevaPronta | undefined {
   }
   treino ??= new Treino(1, { trilhas: true });
   if (pedido.tipo === "prova") return copiar(treino, provar(treino.pesos, pedido.licao, pedido.semente), pedido.licao);
+  if (pedido.tipo === "adiantar") {
+    for (let i = pedido.levas; i > 0; i--) treino.leva(pedido.licao);
+    return undefined;
+  }
   for (let i = pedido.escondidas ?? 0; i > 0; i--) treino.leva(pedido.licao);
   return copiar(treino, treino.leva(pedido.licao), pedido.licao);
 }
@@ -74,6 +80,7 @@ const eu = globalThis as unknown as { WorkerGlobalScope?: unknown; onmessage: un
 if (eu.WorkerGlobalScope) {
   eu.onmessage = ({ data }: { data: Pedido }) => {
     const leva = atender(data);
-    if (leva) eu.postMessage(leva, [leva.erro.buffer, leva.quando.buffer, leva.barrado.buffer, leva.pontos.buffer, leva.trilhas.buffer, leva.pesos.buffer]);
+    if (!leva) data.tipo === "adiantar" && eu.postMessage(undefined, []);
+    else eu.postMessage(leva, [leva.erro.buffer, leva.quando.buffer, leva.barrado.buffer, leva.pontos.buffer, leva.trilhas.buffer, leva.pesos.buffer]);
   };
 }

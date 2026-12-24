@@ -1,6 +1,20 @@
 {
  "campos": 1000,
  "alcance": 1.5,
+ "semente": 7,
+ "outrasSementes": {
+  "quantas": 10,
+  "livre": {
+   "media": 0.962,
+   "pior": 0.938,
+   "melhor": 0.979
+  },
+  "marcada": {
+   "media": 0.798,
+   "pior": 0.463,
+   "melhor": 0.908
+  }
+ },
  "livre": {
   "levas": [
    {
@@ -8,125 +22,175 @@
     "mediana": 9.52,
     "dentro": 0.008,
     "barrados": 0,
-    "chegada": 5.8
+    "chegada": 5.8,
+    "flick": 1
    },
    {
     "leva": 1,
-    "mediana": 8.08,
-    "dentro": 0.013,
+    "mediana": 8.14,
+    "dentro": 0.009,
     "barrados": 0,
-    "chegada": 6
+    "chegada": 5.9,
+    "flick": 0.965
    },
    {
     "leva": 2,
-    "mediana": 6.7,
-    "dentro": 0.023,
+    "mediana": 7.27,
+    "dentro": 0.034,
     "barrados": 0,
-    "chegada": 6.4
+    "chegada": 6.5,
+    "flick": 0.916
    },
    {
     "leva": 3,
-    "mediana": 5.49,
-    "dentro": 0.039,
+    "mediana": 6.15,
+    "dentro": 0.056,
     "barrados": 0,
-    "chegada": 6.8
+    "chegada": 7.7,
+    "flick": 0.812
+   },
+   {
+    "leva": 4,
+    "mediana": 5.32,
+    "dentro": 0.102,
+    "barrados": 0,
+    "chegada": 8.9,
+    "flick": 0.746
    },
    {
     "leva": 5,
-    "mediana": 3.76,
-    "dentro": 0.09,
+    "mediana": 4.35,
+    "dentro": 0.144,
     "barrados": 0,
-    "chegada": 7.9
+    "chegada": 9.5,
+    "flick": 0.769
+   },
+   {
+    "leva": 6,
+    "mediana": 3.81,
+    "dentro": 0.152,
+    "barrados": 0,
+    "chegada": 9.9,
+    "flick": 0.752
    },
    {
     "leva": 8,
-    "mediana": 2.35,
-    "dentro": 0.242,
+    "mediana": 2.88,
+    "dentro": 0.215,
     "barrados": 0,
-    "chegada": 8.9
+    "chegada": 10.5,
+    "flick": 0.691
+   },
+   {
+    "leva": 10,
+    "mediana": 1.92,
+    "dentro": 0.358,
+    "barrados": 0,
+    "chegada": 10.2,
+    "flick": 0.671
    },
    {
     "leva": 12,
-    "mediana": 2.36,
-    "dentro": 0.316,
+    "mediana": 1.92,
+    "dentro": 0.384,
     "barrados": 0,
-    "chegada": 10
+    "chegada": 10.1,
+    "flick": 0.677
+   },
+   {
+    "leva": 15,
+    "mediana": 2.35,
+    "dentro": 0.277,
+    "barrados": 0,
+    "chegada": 9.8,
+    "flick": 0.679
    },
    {
     "leva": 20,
-    "mediana": 1.42,
-    "dentro": 0.517,
+    "mediana": 1.81,
+    "dentro": 0.409,
     "barrados": 0,
-    "chegada": 11.4
+    "chegada": 10.3,
+    "flick": 0.711
+   },
+   {
+    "leva": 26,
+    "mediana": 1.47,
+    "dentro": 0.512,
+    "barrados": 0,
+    "chegada": 10.6,
+    "flick": 0.798
    },
    {
     "leva": 30,
-    "mediana": 0.67,
-    "dentro": 0.779,
+    "mediana": 1.09,
+    "dentro": 0.65,
     "barrados": 0,
-    "chegada": 11.5
+    "chegada": 10.7,
+    "flick": 0.83
    },
    {
-    "leva": 50,
-    "mediana": 0.63,
-    "dentro": 0.873,
+    "leva": 45,
+    "mediana": 1.03,
+    "dentro": 0.635,
     "barrados": 0,
-    "chegada": 11.2
+    "chegada": 9.8,
+    "flick": 0.762
+   },
+   {
+    "leva": 60,
+    "mediana": 1.08,
+    "dentro": 0.695,
+    "barrados": 0,
+    "chegada": 8.9,
+    "flick": 0.899
    },
    {
     "leva": 80,
-    "mediana": 0.57,
-    "dentro": 0.933,
+    "mediana": 0.95,
+    "dentro": 0.722,
     "barrados": 0,
-    "chegada": 11.5
+    "chegada": 9.6,
+    "flick": 0.944
    },
    {
     "leva": 120,
-    "mediana": 0.48,
-    "dentro": 0.931,
+    "mediana": 0.78,
+    "dentro": 0.792,
     "barrados": 0,
-    "chegada": 9.8
+    "chegada": 10,
+    "flick": 0.931
    },
    {
-    "leva": 200,
-    "mediana": 0.41,
-    "dentro": 0.971,
+    "leva": 180,
+    "mediana": 0.55,
+    "dentro": 0.9,
     "barrados": 0,
-    "chegada": 10.1
+    "chegada": 10.9,
+    "flick": 0.998
    },
    {
     "leva": 300,
-    "mediana": 0.33,
-    "dentro": 0.989,
+    "mediana": 0.43,
+    "dentro": 0.976,
     "barrados": 0,
-    "chegada": 10.8
-   },
-   {
-    "leva": 600,
-    "mediana": 0.3,
-    "dentro": 0.985,
-    "barrados": 0,
-    "chegada": 11
-   },
-   {
-    "leva": 1200,
-    "mediana": 0.25,
-    "dentro": 0.984,
-    "barrados": 0,
-    "chegada": 11.4
+    "chegada": 11.1,
+    "flick": 0.998
    }
   ],
   "retoDeTabela": {
    "mediana": 1.35,
    "dentro": 0.556,
    "barrados": 0,
-   "chegada": 6.1
+   "chegada": 6.1,
+   "flick": 0
   },
   "melhorDe200Sorteadas": {
    "mediana": 12.83,
    "dentro": 0.016,
    "barrados": 0,
-   "chegada": 12.2
+   "chegada": 12.2,
+   "flick": 0.926
   },
   "teto": {
    "campos": 100,
@@ -138,86 +202,170 @@
   "levas": [
    {
     "leva": 0,
-    "mediana": 13.66,
-    "dentro": 0.316,
-    "barrados": 0.626,
-    "chegada": 0
+    "mediana": 13.19,
+    "dentro": 0.34,
+    "barrados": 0.599,
+    "chegada": 0,
+    "flick": 0.999
    },
    {
-    "leva": 5,
-    "mediana": 5.23,
-    "dentro": 0.16,
-    "barrados": 0.326,
-    "chegada": 8.4
+    "leva": 1,
+    "mediana": 8.91,
+    "dentro": 0.22,
+    "barrados": 0.527,
+    "chegada": 0,
+    "flick": 0.998
    },
    {
-    "leva": 10,
-    "mediana": 3.87,
-    "dentro": 0.167,
-    "barrados": 0.14,
-    "chegada": 8.8
+    "leva": 2,
+    "mediana": 5.86,
+    "dentro": 0.134,
+    "barrados": 0.456,
+    "chegada": 8,
+    "flick": 0.987
+   },
+   {
+    "leva": 3,
+    "mediana": 5.79,
+    "dentro": 0.112,
+    "barrados": 0.41,
+    "chegada": 8.3,
+    "flick": 0.962
+   },
+   {
+    "leva": 4,
+    "mediana": 5.09,
+    "dentro": 0.132,
+    "barrados": 0.349,
+    "chegada": 8.1,
+    "flick": 0.91
+   },
+   {
+    "leva": 6,
+    "mediana": 4.26,
+    "dentro": 0.147,
+    "barrados": 0.262,
+    "chegada": 7.5,
+    "flick": 0.751
+   },
+   {
+    "leva": 8,
+    "mediana": 5.16,
+    "dentro": 0.099,
+    "barrados": 0.164,
+    "chegada": 7.4,
+    "flick": 0.591
+   },
+   {
+    "leva": 11,
+    "mediana": 3.17,
+    "dentro": 0.145,
+    "barrados": 0.076,
+    "chegada": 8.1,
+    "flick": 0.486
+   },
+   {
+    "leva": 15,
+    "mediana": 3.21,
+    "dentro": 0.127,
+    "barrados": 0.058,
+    "chegada": 8.3,
+    "flick": 0.499
    },
    {
     "leva": 20,
-    "mediana": 2.38,
-    "dentro": 0.279,
-    "barrados": 0.05,
-    "chegada": 10.1
+    "mediana": 3.41,
+    "dentro": 0.159,
+    "barrados": 0.047,
+    "chegada": 8,
+    "flick": 0.515
    },
    {
-    "leva": 40,
-    "mediana": 1.94,
-    "dentro": 0.384,
-    "barrados": 0.061,
-    "chegada": 10.9
+    "leva": 30,
+    "mediana": 2.81,
+    "dentro": 0.211,
+    "barrados": 0.08,
+    "chegada": 8.8,
+    "flick": 0.609
    },
    {
-    "leva": 80,
-    "mediana": 1.39,
-    "dentro": 0.543,
-    "barrados": 0.032,
-    "chegada": 10
+    "leva": 45,
+    "mediana": 2.74,
+    "dentro": 0.188,
+    "barrados": 0.087,
+    "chegada": 7,
+    "flick": 0.602
    },
    {
-    "leva": 150,
-    "mediana": 1.1,
-    "dentro": 0.673,
-    "barrados": 0.031,
-    "chegada": 10.1
+    "leva": 70,
+    "mediana": 2.64,
+    "dentro": 0.242,
+    "barrados": 0.017,
+    "chegada": 9.7,
+    "flick": 0.528
+   },
+   {
+    "leva": 110,
+    "mediana": 1.31,
+    "dentro": 0.579,
+    "barrados": 0.038,
+    "chegada": 10,
+    "flick": 0.52
+   },
+   {
+    "leva": 180,
+    "mediana": 1.38,
+    "dentro": 0.529,
+    "barrados": 0.006,
+    "chegada": 10.3,
+    "flick": 0.517
    },
    {
     "leva": 300,
-    "mediana": 0.99,
-    "dentro": 0.69,
-    "barrados": 0.004,
-    "chegada": 10.5
+    "mediana": 0.72,
+    "dentro": 0.829,
+    "barrados": 0.026,
+    "chegada": 10.4,
+    "flick": 0.53
    },
    {
-    "leva": 600,
-    "mediana": 0.7,
-    "dentro": 0.862,
+    "leva": 500,
+    "mediana": 0.54,
+    "dentro": 0.868,
+    "barrados": 0.01,
+    "chegada": 10.1,
+    "flick": 0.531
+   },
+   {
+    "leva": 800,
+    "mediana": 0.58,
+    "dentro": 0.868,
     "barrados": 0.009,
-    "chegada": 10.4
+    "chegada": 10.2,
+    "flick": 0.552
    },
    {
     "leva": 1200,
-    "mediana": 0.57,
-    "dentro": 0.916,
-    "barrados": 0.01,
-    "chegada": 10.8
+    "mediana": 0.51,
+    "dentro": 0.9,
+    "barrados": 0.005,
+    "chegada": 10.3,
+    "flick": 0.546
    }
   ],
   "retoDeTabela": {
    "mediana": 13.75,
    "dentro": 0.203,
    "barrados": 0.631,
-   "chegada": 0
+   "chegada": 0,
+   "flick": 0
   },
   "melhorDe200Sorteadas": {
    "mediana": 15.82,
    "dentro": 0.003,
    "barrados": 0.148,
-   "chegada": 11.1
+   "chegada": 11.1,
+   "flick": 0.09
   },
   "teto": {
    "campos": 100,

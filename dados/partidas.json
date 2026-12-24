@@ -1,0 +1,96 @@
+{
+ "partidas": 1000,
+ "novato": {
+  "fazACurva": {
+   "media": 3.08,
+   "porDisco": [
+    0.718,
+    0.534,
+    0.385,
+    0.798,
+    0.641
+   ]
+  },
+  "metadeDasVezes": {
+   "media": 2.52,
+   "porDisco": [
+    0.719,
+    0.543,
+    0.398,
+    0.446,
+    0.411
+   ]
+  }
+ },
+ "adversarias": [
+  {
+   "leva": 15,
+   "media": 2.85,
+   "porDisco": [
+    0.684,
+    0.538,
+    0.425,
+    0.609,
+    0.598
+   ],
+   "contra": {
+    "fazACurva": {
+     "pessoaGanha": 0.421,
+     "empate": 0.274,
+     "redeGanha": 0.305
+    },
+    "metadeDasVezes": {
+     "pessoaGanha": 0.286,
+     "empate": 0.257,
+     "redeGanha": 0.457
+    }
+   }
+  },
+  {
+   "leva": 70,
+   "media": 3.98,
+   "porDisco": [
+    0.968,
+    0.854,
+    0.69,
+    0.782,
+    0.681
+   ],
+   "contra": {
+    "fazACurva": {
+     "pessoaGanha": 0.134,
+     "empate": 0.248,
+     "redeGanha": 0.618
+    },
+    "metadeDasVezes": {
+     "pessoaGanha": 0.067,
+     "empate": 0.16,
+     "redeGanha": 0.773
+    }
+   }
+  },
+  {
+   "leva": 1200,
+   "media": 4.95,
+   "porDisco": [
+    1,
+    0.999,
+    0.995,
+    0.967,
+    0.992
+   ],
+   "contra": {
+    "fazACurva": {
+     "pessoaGanha": 0.003,
+     "empate": 0.081,
+     "redeGanha": 0.916
+    },
+    "metadeDasVezes": {
+     "pessoaGanha": 0,
+     "empate": 0.033,
+     "redeGanha": 0.967
+    }
+   }
+  }
+ ]
+}

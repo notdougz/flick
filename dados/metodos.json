@@ -89,13 +89,13 @@
    },
    {
     "leva": 100,
-    "mediana": 0.64,
-    "dentro": 0.881
+    "mediana": 0.67,
+    "dentro": 0.867
    },
    {
     "leva": 300,
-    "mediana": 0.37,
-    "dentro": 0.975
+    "mediana": 0.39,
+    "dentro": 0.977
    }
   ]
  }

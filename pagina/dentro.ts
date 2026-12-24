@@ -87,7 +87,7 @@ function curva(alvo: HTMLElement): void {
   };
   const legenda = [["livre", diz("campo livre", "open field")], ["marcada", diz("com marcador", "with a marker")]] as const;
   alvo.innerHTML =
-    (estreito ? `<p>${legenda.map(([q, t]) => `<svg viewBox="0 0 24 10" width="24" height="10" class="chave"><path d="M0 5H24" stroke="var(--${q})" stroke-width="4"/></svg> ${t}: ${pc(numeros[q].levas.at(-1)!.dentro)}`).join("&ensp;")}</p>` : "") +
+    (estreito ? `<p class="legenda">${legenda.map(([q, t]) => `<span><svg viewBox="0 0 24 10" width="24" height="10" class="chave"><path d="M0 5H24" stroke="var(--${q})" stroke-width="4"/></svg> ${t}: ${pc(numeros[q].levas.at(-1)!.dentro)}</span>`).join("")}</p>` : "") +
     svg(
       w,
       h,
@@ -176,7 +176,7 @@ export function conferir(): { pior: number; nosso: [number, number][]; dela: [nu
 
 function fisica(largo: boolean): string {
   const { pior, nosso, dela } = conferir();
-  for (const id of ["pior", "worst"]) caixa(id).textContent = numero(pior * 100);
+  for (const id of ["pior", "worst"]) caixa(id).textContent = numero(pior * 100, 1);
   const [w, h] = largo ? [680, 360] : [360, 350];
   const e = (w - 40) / Math.max(...nosso.map((p) => p[0]));
   const chao = largo ? 150 : 110;
@@ -206,7 +206,7 @@ function fisica(largo: boolean): string {
 function furo(): string {
   const w = 520;
   const e = (w - 40) / 23.6;
-  const barra = (y: number, v: number, t: string, qual: number) => texto(0, y, t, 'font-size="16" font-weight="600"') + listras(0, y + 12, v * e, 26, qual) + disco(v * e, y + 25, 21, qual) + texto(v * e + (v > 20 ? -34 : 32), y + 32, `${numero(v, 1)} m/s`, v > 20 ? `font-size="19" font-weight="700" text-anchor="end" fill="#3a1020" stroke="#f9eed6" stroke-width="5" paint-order="stroke"` : 'font-size="19" font-weight="700"');
+  const barra = (y: number, v: number, t: string, qual: number) => texto(0, y, t, 'font-size="16" font-weight="600"') + listras(0, y + 12, v * e, 26, qual) + disco(v * e, y + 25, 21, qual) + texto(v * e + (v > 20 ? -34 : 32), y + 32, `${numero(v, 1)} m/s`, v > 20 ? `font-size="19" font-weight="700" text-anchor="end" class="na-faixa" stroke="#f9eed6" stroke-width="5" paint-order="stroke"` : 'font-size="19" font-weight="700"');
   return svg(w, 300, diz("Velocidades médias: saía a 23,6 m/s e chegava a 14,7. Depois da correção, chega a 11,4.", "Average speeds: it left at 23.6 m/s and arrived at 14.7. After the fix, it arrives at 11.4."), barra(18, 23.6, diz("com o furo, saía da mão a", "with the loophole, it left the hand at"), 0) + barra(118, 14.7, diz("com o furo, chegava a", "with the loophole, it arrived at"), 0) + barra(218, 11.4, diz("com a nota nova, chega a", "with the new score, it arrives at"), 1));
 }
 

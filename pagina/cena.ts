@@ -239,12 +239,21 @@ export class Cena implements Palco {
     this.bonecos.sombra(t.sombra, s);
   }
 
-  /** O sol fica atrás da serra; a lua, menor, no alto. Em tela em pé os dois encolhem para caber. */
+  /** O sol fica atrás da serra; a lua, menor, no alto. Em tela estreita os dois encolhem e saem de trás do título. */
   private pendurar(): void {
-    const emPe = this.largura < this.altura;
-    if (this.noite) this.sol.position.set(emPe ? 26 : 62, emPe ? 47 : 52, -215);
-    else this.sol.position.set(34, emPe ? 0 : 9, -215);
-    this.sol.scale.setScalar(this.noite ? (emPe ? 40 : 54) : emPe ? 88 : 124);
+    const aspecto = this.largura / this.altura;
+    // metade do que a tela mostra lá no fundo, em metros
+    const meia = 83 * aspecto;
+    const { position: p, scale } = this.sol;
+    if (this.noite) {
+      if (aspecto < 0.9) p.set(50, 27, -215);
+      else p.set(Math.min(62, meia * 0.6), 52, -215);
+      scale.setScalar(aspecto < 0.9 ? 36 : Math.min(54, meia * 0.5));
+    } else {
+      if (aspecto < 0.9) p.set(34, 0, -215);
+      else p.set(aspecto < 1.6 ? meia * 0.55 : 34, 9, -215);
+      scale.setScalar(aspecto < 0.9 ? 88 : Math.min(124, meia));
+    }
   }
 
   /** `sobe` empurra a cena para cima, em pixels, para o placar caber embaixo. */

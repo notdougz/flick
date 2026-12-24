@@ -11,7 +11,7 @@ export const numero = (v: number, casas = 0): string =>
 /** Rótulos que só o leitor de tela lê ficam em data-pt e data-en. */
 export function rotular(): void {
   for (const e of document.querySelectorAll<HTMLElement>("[data-pt]")) e.setAttribute("aria-label", diz(e.dataset.pt!, e.dataset.en!));
-  document.title = diz("Flick: 200 discos aprendem a voar", "Flick: 200 discs learn to fly");
+  document.title = diz("Flick: uma rede neural aprende a lançar frisbee", "Flick: a neural network learns to throw a frisbee");
 }
 
 export function trocarLingua(para: Lingua): void {

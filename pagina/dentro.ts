@@ -1,9 +1,12 @@
-/** Os desenhos de "Por dentro". Tudo em SVG, feito com os números guardados em dados/. */
+/** Os desenhos de "Por dentro". Tudo em SVG: a rede é a deste aparelho, e o resto sai dos números guardados em dados/. */
+import furos from "../dados/furos.json";
+import metodos from "../dados/metodos.json";
 import numeros from "../dados/numeros.json";
 import redes from "../dados/redes.json";
 import { Discos, PASSO } from "../src/disco.ts";
 import { ENTRADAS, ESCONDIDOS, SAIDAS } from "../src/rede.ts";
 import referencia from "../testes/referencia.json";
+import type { Aula } from "./aula.ts";
 import { diz, numero } from "./lingua.ts";
 import { LISTRAS } from "./tema.ts";
 
@@ -19,8 +22,9 @@ const disco = (x: number, y: number, r: number, qual = 0) => {
   return [[1, "#f9eed6"], [0.82, c[2]], [0.6, c[3]], [0.36, c[0]]].map(([k, cor]) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r * Number(k))}" fill="${cor}"/>`).join("") + `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="none" stroke="var(--tinta)" stroke-width="1.5"/>`;
 };
 
-function rede(largo: boolean): string {
-  const pesos = redes.marcada.at(-1)!.pesos;
+const pc = (v: number, c = 0) => `${numero(v * 100, c)}%`;
+
+function rede(pesos: ArrayLike<number>, largo: boolean): string {
   const [w, h] = largo ? [760, 560] : [380, 560];
   const xE = largo ? 176 : 122;
   const xM = largo ? 370 : 198;
@@ -65,60 +69,25 @@ function rede(largo: boolean): string {
   );
 }
 
-type Linha = "livre" | "marcada";
-function curva(alvo: HTMLElement): void {
-  const w = Math.max(Math.round(alvo.clientWidth), 320);
-  const h = w < 620 ? 400 : 440;
-  const [esq, dir, topo, base] = [46, w < 620 ? 14 : 190, 34, h - 46];
-  const maxima = Math.log(1201);
-  const x = (l: number) => esq + ((w - esq - dir) * Math.log(l + 1)) / maxima;
-  const y = (v: number) => base - (base - topo) * v;
-  const estreito = w < 620;
-  const linha = (q: Linha) => numeros[q].levas.map((l, i) => `${i ? "L" : "M"}${n1(x(l.leva))} ${n1(y(l.dentro))}`).join("");
-  const pc = (v: number, c = 0) => `${numero(v * 100, c)}%`;
-  // o canto direito, abaixo das curvas, é o lugar livre para os nomes das retas
-  const nome = (y: number, t: string) => texto(w - dir, y, t, 'font-size="14" text-anchor="end" class="fraco"');
-  const reta = (v: number, t: string, cor: string) =>
-    `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(${cor})" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>` + nome(y(v) + 19, t);
-  const fim = (q: Linha, t: string, dy: number) => {
-    const v = numeros[q].levas.at(-1)!.dentro;
-    const r = `<circle cx="${n1(x(1200))}" cy="${n1(y(v))}" r="6" fill="var(--${q === "livre" ? "livre" : "marcada"})" stroke="var(--papel)" stroke-width="2"/>`;
-    return estreito ? r : r + texto(x(1200) + 14, y(v) + dy, `${t}: ${pc(v)}`, 'font-size="15" font-weight="700"');
-  };
-  const legenda = [["livre", diz("campo livre", "open field")], ["marcada", diz("com marcador", "with a marker")]] as const;
-  alvo.innerHTML =
-    (estreito ? `<p class="legenda">${legenda.map(([q, t]) => `<span><svg viewBox="0 0 24 10" width="24" height="10" class="chave"><path d="M0 5H24" stroke="var(--${q})" stroke-width="4"/></svg> ${t}: ${pc(numeros[q].levas.at(-1)!.dentro)}</span>`).join("")}</p>` : "") +
-    svg(
-      w,
-      h,
-      diz("Discos ao alcance em mil alvos novos, por leva de treino: em campo livre vai de 1% a 98%; com marcador chega a 92%.", "Discs within reach on a thousand new targets, by training round: from 1% to 98% in open field, up to 92% with a marker."),
-      [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(--apagado)" stroke-width="1"/>` + texto(esq - 8, y(v) + 5, pc(v), 'font-size="13" text-anchor="end" class="fraco"')).join("") +
-        [1, 3, 10, 30, 100, 300, 1200].map((l) => texto(x(l), base + 22, numero(l), 'font-size="13" text-anchor="middle" class="fraco"')).join("") +
-        texto(esq, h - 4, diz("levas de treino, 200 discos em cada", "training rounds, 200 discs each"), 'font-size="14" class="fraco"') +
-        reta(numeros.livre.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, campo livre: ", "only throwing straight, open field: ")) + pc(numeros.livre.retoDeTabela.dentro), "--livre") +
-        reta(numeros.marcada.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, com marcador: ", "only throwing straight, with a marker: ")) + pc(numeros.marcada.retoDeTabela.dentro), "--marcada") +
-        texto(esq + 8, y(1) - 9, diz("teto: o melhor disco possível em cada alvo", "ceiling: the best possible disc for each target"), 'font-size="14" class="fraco"') +
-        nome(y(0) - 9, (estreito ? diz("melhor de 200 sorteios: ", "best of 200 random: ") : diz("melhor de 200 redes sorteadas: ", "best of 200 random networks: ")) + pc(numeros.livre.melhorDe200Sorteadas.dentro, 1)) +
-        `<path d="${linha("marcada")}" fill="none" stroke="var(--marcada)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="${linha("livre")}" fill="none" stroke="var(--livre)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
-        fim("livre", legenda[0][1], -4) +
-        fim("marcada", legenda[1][1], 16) +
-        `<line class="mira" y1="${topo}" y2="${base}" stroke="var(--tinta)" stroke-width="1.5" visibility="hidden"/>`,
-    ) +
-    '<div class="balao" hidden></div>';
+/** De quem são os pesos do desenho: ele muda enquanto o treino anda. */
+function deQuem(aula: Aula): string {
+  if (aula.prontas) return diz("Este aparelho não deu conta de treinar até o fim. O desenho mostra a rede do mesmo treino, só que já feito.", "This device could not finish the training. The drawing shows the network from the same training, done beforehand.");
+  return aula.treinou
+    ? diz(`O desenho mostra a rede que o seu aparelho acabou de treinar, em ${numero(aula.treinadas)} levas.`, `The drawing shows the network your device has just trained, in ${numero(aula.treinadas)} rounds.`)
+    : diz(`O desenho mostra a sua rede agora, com ${numero(aula.treinadas)} levas. Ele muda enquanto ela treina.`, `The drawing shows your network right now, after ${numero(aula.treinadas)} rounds. It changes as it trains.`);
+}
+
+/** Linha que segue o ponteiro e balão com os números da leva mais perto. `x` e `w` nas medidas do desenho. */
+function espiar(alvo: HTMLElement, w: number, levas: number[], x: (leva: number) => number, linhas: (leva: number) => string[]): void {
   const balao = alvo.querySelector<HTMLElement>(".balao")!;
   const mira = alvo.querySelector<SVGLineElement>(".mira")!;
   const desenho = mira.ownerSVGElement!;
-  const levas = [...new Set([...numeros.livre.levas, ...numeros.marcada.levas].map((l) => l.leva))].sort((a, b) => a - b);
   desenho.onpointermove = (e) => {
     const r = desenho.getBoundingClientRect();
     const aqui = ((e.clientX - r.left) / r.width) * w;
     const leva = levas.reduce((a, b) => (Math.abs(x(b) - aqui) < Math.abs(x(a) - aqui) ? b : a));
-    const linhas = legenda.flatMap(([q, t]) => {
-      const l = numeros[q].levas.find((k) => k.leva === leva);
-      return l ? [`${t}: ${pc(l.dentro, 1)}, ${diz("erro do meio", "median miss")} ${numero(l.mediana, 2)} m`] : [];
-    });
     balao.hidden = false;
-    balao.innerText = [diz(`leva ${numero(leva)}`, `round ${numero(leva)}`), ...linhas].join("\n");
+    balao.innerText = [diz(`leva ${numero(leva)}`, `round ${numero(leva)}`), ...linhas(leva)].join("\n");
     const px = (x(leva) / w) * r.width;
     balao.style.transform = `translate(${Math.min(px + 14, r.width - balao.offsetWidth)}px, ${r.top - alvo.getBoundingClientRect().top + r.height * 0.42}px)`;
     mira.setAttribute("x1", n1(x(leva)));
@@ -129,17 +98,108 @@ function curva(alvo: HTMLElement): void {
     balao.hidden = true;
     mira.setAttribute("visibility", "hidden");
   };
-  const cab = [diz("Leva", "Round"), diz("Campo livre", "Open field"), diz("Erro do meio", "Median miss"), diz("Com marcador", "With a marker"), diz("Erro do meio", "Median miss"), diz("Bateram no marcador", "Blocked")];
-  caixa("tabela-curva").innerHTML =
-    `<table><thead><tr>${cab.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>` +
-    levas
-      .map((leva) => {
-        const a = numeros.livre.levas.find((l) => l.leva === leva);
-        const b = numeros.marcada.levas.find((l) => l.leva === leva);
-        return `<tr><th scope="row">${numero(leva)}</th><td>${a ? pc(a.dentro, 1) : ""}</td><td>${a ? `${numero(a.mediana, 2)} m` : ""}</td><td>${b ? pc(b.dentro, 1) : ""}</td><td>${b ? `${numero(b.mediana, 2)} m` : ""}</td><td>${b ? pc(b.barrados, 1) : ""}</td></tr>`;
-      })
-      .join("") +
-    "</tbody></table>";
+}
+const MIRA = (topo: number, base: number) => `<line class="mira" y1="${topo}" y2="${base}" stroke="var(--tinta)" stroke-width="1.5" visibility="hidden"/>`;
+const tabela = (cabeca: string[], linhas: string[][]) =>
+  `<table><thead><tr>${cabeca.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${linhas.map(([a, ...resto]) => `<tr><th scope="row">${a}</th>${resto.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+/** Os três jeitos de aprender, na mesma prova. Na leva 30 a diferença é a que se vê na tela. */
+function jeitos(alvo: HTMLElement): void {
+  const w = Math.max(Math.round(alvo.clientWidth), 320);
+  const h = w < 620 ? 330 : 380;
+  const [esq, dir, topo, base] = [46, 22, 26, h - 46];
+  const x = (l: number) => esq + ((w - esq - dir) * Math.log(l)) / Math.log(300);
+  const y = (v: number) => base - (base - topo) * v;
+  const { "genético, mexendo nos pesos": classica, "pares, mexendo nos pesos": pares, "mexendo no lançamento (o escolhido)": escolhido } = metodos.metodos;
+  const tres = [
+    { nome: diz("mexer no lançamento, o desta página", "nudging the throw, used on this page"), pontos: escolhido, cor: "--livre", traco: "", grosso: 5 },
+    { nome: diz("mexer nos pesos, aos pares", "nudging the weights, in pairs"), pontos: pares, cor: "--tinta-2", traco: "", grosso: 3 },
+    { nome: diz("evolução clássica", "classic evolution"), pontos: classica, cor: "--tinta-2", traco: "3 7", grosso: 3 },
+  ];
+  const risco = (q: (typeof tres)[number]) => `stroke="var(${q.cor})" stroke-width="${q.grosso}" stroke-dasharray="${q.traco}" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const levas = escolhido.map((p) => p.leva);
+  const em = (q: (typeof tres)[number], leva: number) => q.pontos.find((p) => p.leva === leva)!.dentro;
+  alvo.innerHTML =
+    `<p class="legenda">${tres.map((q) => `<span><svg viewBox="0 0 30 10" width="30" height="10" class="chave"><path d="M2 5H28" ${risco(q)}/></svg> ${q.nome}</span>`).join("")}</p>` +
+    svg(
+      w,
+      h,
+      diz(
+        `Discos ao alcance por leva, nos três jeitos de aprender. Na leva 30: ${tres.map((q) => `${q.nome}, ${pc(em(q, 30))}`).join("; ")}.`,
+        `Discs within reach by round, for the three ways of learning. At round 30: ${tres.map((q) => `${q.nome}, ${pc(em(q, 30))}`).join("; ")}.`,
+      ),
+      [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(--apagado)" stroke-width="1"/>` + texto(esq - 8, y(v) + 5, pc(v), 'font-size="13" text-anchor="end" class="fraco"')).join("") +
+        levas.map((l) => texto(x(l), base + 22, numero(l), `font-size="13" text-anchor="middle" ${l === 30 ? 'font-weight="700"' : 'class="fraco"'}`)).join("") +
+        texto(esq, h - 4, diz("levas de treino, 200 discos em cada", "training rounds, 200 discs each"), 'font-size="14" class="fraco"') +
+        `<line x1="${n1(x(30))}" x2="${n1(x(30))}" y1="${topo}" y2="${base}" stroke="var(--traco)" stroke-width="1.5"/>` +
+        [...tres].reverse().map((q) => `<path d="${q.pontos.map((p, i) => `${i ? "L" : "M"}${n1(x(p.leva))} ${n1(y(p.dentro))}`).join("")}" ${risco(q)}/>`).join("") +
+        tres
+          .map((q) => `<circle cx="${n1(x(30))}" cy="${n1(y(em(q, 30)))}" r="6" fill="var(${q.cor})" stroke="var(--papel)" stroke-width="2"/>` + texto(x(30) + 12, y(em(q, 30)) + (q.pontos === classica ? -9 : 20), pc(em(q, 30)), 'font-size="17" font-weight="700"'))
+          .join("") +
+        MIRA(topo, base),
+    ) +
+    '<div class="balao" hidden></div>';
+  espiar(alvo, w, levas, x, (leva) => tres.map((q) => `${q.nome}: ${pc(em(q, leva), 1)}`));
+  caixa("tabela-metodos").innerHTML = tabela([diz("Leva", "Round"), ...tres.map((q) => q.nome)], levas.map((l) => [numero(l), ...tres.map((q) => pc(em(q, l), 1))]));
+}
+
+type Linha = "livre" | "marcada";
+function curva(alvo: HTMLElement): void {
+  const w = Math.max(Math.round(alvo.clientWidth), 320);
+  const h = w < 620 ? 400 : 440;
+  const [esq, dir, topo, base] = [46, w < 620 ? 14 : 190, 34, h - 46];
+  const maxima = Math.log(1201);
+  const x = (l: number) => esq + ((w - esq - dir) * Math.log(l + 1)) / maxima;
+  const y = (v: number) => base - (base - topo) * v;
+  const estreito = w < 620;
+  const linha = (q: Linha) => numeros[q].levas.map((l, i) => `${i ? "L" : "M"}${n1(x(l.leva))} ${n1(y(l.dentro))}`).join("");
+  // o canto direito, abaixo das curvas, é o lugar livre para os nomes das retas
+  const nome = (y: number, t: string) => texto(w - dir, y, t, 'font-size="14" text-anchor="end" class="fraco"');
+  const reta = (v: number, t: string, cor: string) =>
+    `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(${cor})" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>` + nome(y(v) + 19, t);
+  const fim = (q: Linha, t: string, dy: number) => {
+    const { leva, dentro: v } = numeros[q].levas.at(-1)!;
+    const r = `<circle cx="${n1(x(leva))}" cy="${n1(y(v))}" r="6" fill="var(--${q === "livre" ? "livre" : "marcada"})" stroke="var(--papel)" stroke-width="2"/>`;
+    return estreito ? r : r + texto(x(leva) + 14, y(v) + dy, `${t}: ${pc(v)}`, 'font-size="15" font-weight="700" stroke="var(--papel)" stroke-width="5" paint-order="stroke"');
+  };
+  const legenda = [["livre", diz("campo livre", "open field")], ["marcada", diz("com marcador", "with a marker")]] as const;
+  alvo.innerHTML =
+    (estreito ? `<p class="legenda">${legenda.map(([q, t]) => `<span><svg viewBox="0 0 24 10" width="24" height="10" class="chave"><path d="M0 5H24" stroke="var(--${q})" stroke-width="4"/></svg> ${t}: ${pc(numeros[q].levas.at(-1)!.dentro)}</span>`).join("")}</p>` : "") +
+    svg(
+      w,
+      h,
+      diz(
+        `Discos ao alcance em mil alvos novos, por leva de treino: em campo livre vai de ${pc(numeros.livre.levas[0]!.dentro)} a ${pc(numeros.livre.levas.at(-1)!.dentro)}; com marcador chega a ${pc(numeros.marcada.levas.at(-1)!.dentro)}.`,
+        `Discs within reach on a thousand new targets, by training round: from ${pc(numeros.livre.levas[0]!.dentro)} to ${pc(numeros.livre.levas.at(-1)!.dentro)} in open field, up to ${pc(numeros.marcada.levas.at(-1)!.dentro)} with a marker.`,
+      ),
+      [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(--apagado)" stroke-width="1"/>` + texto(esq - 8, y(v) + 5, pc(v), 'font-size="13" text-anchor="end" class="fraco"')).join("") +
+        [1, 3, 10, 30, 100, 300, 1200].map((l) => texto(x(l), base + 22, numero(l), 'font-size="13" text-anchor="middle" class="fraco"')).join("") +
+        texto(esq, h - 4, diz("levas de treino, 200 discos em cada", "training rounds, 200 discs each"), 'font-size="14" class="fraco"') +
+        reta(numeros.livre.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, campo livre: ", "only throwing straight, open field: ")) + pc(numeros.livre.retoDeTabela.dentro), "--livre") +
+        reta(numeros.marcada.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, com marcador: ", "only throwing straight, with a marker: ")) + pc(numeros.marcada.retoDeTabela.dentro), "--marcada") +
+        texto(esq + 8, y(1) - 9, diz("teto: o melhor disco possível em cada alvo", "ceiling: the best possible disc for each target"), 'font-size="14" class="fraco"') +
+        nome(y(0) - 9, (estreito ? diz("melhor de 200 sorteios: ", "best of 200 random: ") : diz("melhor de 200 redes sorteadas: ", "best of 200 random networks: ")) + pc(numeros.livre.melhorDe200Sorteadas.dentro, 1)) +
+        `<path d="${linha("marcada")}" fill="none" stroke="var(--marcada)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="${linha("livre")}" fill="none" stroke="var(--livre)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+        fim("livre", legenda[0][1], 5) +
+        fim("marcada", legenda[1][1], 5) +
+        MIRA(topo, base),
+    ) +
+    '<div class="balao" hidden></div>';
+  const levas = [...new Set([...numeros.livre.levas, ...numeros.marcada.levas].map((l) => l.leva))].sort((a, b) => a - b);
+  espiar(alvo, w, levas, x, (leva) =>
+    legenda.flatMap(([q, t]) => {
+      const l = numeros[q].levas.find((k) => k.leva === leva);
+      return l ? [`${t}: ${pc(l.dentro, 1)}, ${diz("erro do meio", "median miss")} ${numero(l.mediana, 2)} m`] : [];
+    }),
+  );
+  caixa("tabela-curva").innerHTML = tabela(
+    [diz("Leva", "Round"), diz("Campo livre", "Open field"), diz("Erro do meio", "Median miss"), diz("Com marcador", "With a marker"), diz("Erro do meio", "Median miss"), diz("Bateram no marcador", "Blocked")],
+    levas.map((leva) => {
+      const a = numeros.livre.levas.find((l) => l.leva === leva);
+      const b = numeros.marcada.levas.find((l) => l.leva === leva);
+      return [numero(leva), a ? pc(a.dentro, 1) : "", a ? `${numero(a.mediana, 2)} m` : "", b ? pc(b.dentro, 1) : "", b ? `${numero(b.mediana, 2)} m` : "", b ? pc(b.barrados, 1) : ""];
+    }),
+  );
 }
 
 /** Refaz os voos da referência com o motor da página e acha o pior ponto de todos, em metros. */
@@ -205,9 +265,29 @@ function fisica(largo: boolean): string {
 
 function furo(): string {
   const w = 520;
-  const e = (w - 40) / 23.6;
-  const barra = (y: number, v: number, t: string, qual: number) => texto(0, y, t, 'font-size="16" font-weight="600"') + listras(0, y + 12, v * e, 26, qual) + disco(v * e, y + 25, 21, qual) + texto(v * e + (v > 20 ? -34 : 32), y + 32, `${numero(v, 1)} m/s`, v > 20 ? `font-size="19" font-weight="700" text-anchor="end" class="na-faixa" stroke="#f9eed6" stroke-width="5" paint-order="stroke"` : 'font-size="19" font-weight="700"');
-  return svg(w, 300, diz("Velocidades médias: saía a 23,6 m/s e chegava a 14,7. Depois da correção, chega a 11,4.", "Average speeds: it left at 23.6 m/s and arrived at 14.7. After the fix, it arrives at 11.4."), barra(18, 23.6, diz("com o furo, saía da mão a", "with the loophole, it left the hand at"), 0) + barra(118, 14.7, diz("com o furo, chegava a", "with the loophole, it arrived at"), 0) + barra(218, 11.4, diz("com a nota nova, chega a", "with the new score, it arrives at"), 1));
+  const { missil, umaSaida } = furos;
+  // cada grupo tem a sua escala: metros por segundo em cima, parte dos discos embaixo
+  const barra = (y: number, v: number, cheio: number, t: string, valor: string, qual: number) => {
+    const fim = (v / cheio) * (w - 40);
+    const cabe = fim > 300;
+    return texto(0, y, t, 'font-size="16" font-weight="600"') + listras(0, y + 17, fim, 24, qual) + disco(fim, y + 29, 19, qual) + texto(fim + (cabe ? -32 : 30), y + 36, valor, `font-size="19" font-weight="700" ${cabe ? 'text-anchor="end" class="na-faixa" stroke="#f9eed6" stroke-width="5" paint-order="stroke"' : ""}`);
+  };
+  const ms = (v: number) => `${numero(v, 1)} m/s`;
+  const [sai, chega, hoje] = [missil.antes.saida, missil.antes.chegada, missil.hoje.chegada];
+  const [batia, bate] = [umaSaida.antes.barrados, umaSaida.hoje.barrados];
+  return svg(
+    w,
+    466,
+    diz(
+      `Primeiro furo: o disco saía a ${ms(sai)} e chegava a ${ms(chega)}; com a nota nova, chega a ${ms(hoje)}. Segundo furo: ${pc(batia)} dos discos batiam no marcador; com uma saída para cada mão, ${pc(bate)}.`,
+      `First flaw: the disc left at ${ms(sai)} and arrived at ${ms(chega)}; with the new score, it arrives at ${ms(hoje)}. Second flaw: ${pc(batia)} of the discs hit the marker; with one output for each hand, ${pc(bate)}.`,
+    ),
+    barra(16, sai, sai, diz("com o furo na nota, saía da mão a", "with the flawed score, it left the hand at"), ms(sai), 0) +
+      barra(106, chega, sai, diz("e chegava a", "and arrived at"), ms(chega), 0) +
+      barra(196, hoje, sai, diz("com a nota nova, chega a", "with the new score, it arrives at"), ms(hoje), 1) +
+      barra(312, batia, 0.3, diz("uma saída para as duas mãos: batiam no marcador", "one output for both hands: hit the marker"), pc(batia), 0) +
+      barra(402, bate, 0.3, diz("uma saída para cada mão", "one output for each hand"), pc(bate), 1),
+  );
 }
 
 function maos(largo: boolean): string {
@@ -215,20 +295,30 @@ function maos(largo: boolean): string {
   const passo = largo ? 24 : 18;
   const r = passo * 0.43;
   const linhas = 100 / colunas;
+  const de100 = (v: number) => Math.round(v * 100);
+  const [livre, marcada] = [de100(numeros.livre.levas.at(-1)!.flick), de100(numeros.marcada.levas.at(-1)!.flick)];
   const bloco = (y: number, flick: number, t: string) =>
     texto(0, y, t, `font-size="${largo ? 19 : 15}" font-weight="600"`) + Array.from({ length: 100 }, (_, i) => disco(r + 1 + (i % colunas) * passo, y + 24 + Math.floor(i / colunas) * passo, r, i < flick ? -1 : 0)).join("");
   const alto = 44 + linhas * passo + 18;
-  return svg(colunas * passo, alto * 2 + 6, diz("De cada cem lançamentos: em campo livre, cem de backhand. Com marcador, 53 de flick e 47 de backhand.", "Out of every hundred throws: a hundred backhands in open field. With a marker, 53 flicks and 47 backhands."), bloco(20, 0, diz("Campo livre: 100 de backhand", "Open field: 100 backhands")) + bloco(20 + alto, 53, diz("Com marcador: 53 de flick, 47 de backhand", "With a marker: 53 flicks, 47 backhands")));
+  const conta = (f: number) => (f === 100 ? diz("100 de flick", "100 flicks") : diz(`${f} de flick, ${100 - f} de backhand`, `${f} flicks, ${100 - f} backhands`));
+  const [a, b] = [diz(`Campo livre: ${conta(livre)}`, `Open field: ${conta(livre)}`), diz(`Com marcador: ${conta(marcada)}`, `With a marker: ${conta(marcada)}`)];
+  return svg(colunas * passo, alto * 2 + 6, diz(`De cada cem lançamentos. ${a}. ${b}.`, `Out of every hundred throws. ${a}. ${b}.`), bloco(20, livre, a) + bloco(20 + alto, marcada, b));
 }
 
-export function desenhar(): void {
+/** @returns o que chamar quando o treino anda, para o desenho da rede acompanhar */
+export function desenhar(aula: Aula): () => void {
+  const largo = () => innerWidth >= 720;
+  const aRede = () => {
+    caixa("de-quem").textContent = deQuem(aula);
+    caixa("desenho-rede").innerHTML = rede(aula.pesos.at(-1) ?? redes.marcada.at(-1)!.pesos, largo());
+  };
   const tudo = () => {
-    const largo = innerWidth >= 720;
-    caixa("desenho-rede").innerHTML = rede(largo);
+    aRede();
+    jeitos(caixa("desenho-metodos"));
     curva(caixa("desenho-curva"));
-    caixa("desenho-fisica").innerHTML = fisica(largo);
+    caixa("desenho-fisica").innerHTML = fisica(largo());
     caixa("desenho-furo").innerHTML = furo();
-    caixa("desenho-maos").innerHTML = maos(largo);
+    caixa("desenho-maos").innerHTML = maos(largo());
   };
   tudo();
   addEventListener("lingua", tudo);
@@ -237,4 +327,5 @@ export function desenhar(): void {
     if (innerWidth !== largura) tudo();
     largura = innerWidth;
   });
+  return aRede;
 }

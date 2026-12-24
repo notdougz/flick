@@ -158,10 +158,11 @@ button {
   paint-order: stroke fill;
 }
 .cartaz p {
-  max-width: 24em;
+  max-width: 21em;
   font-weight: 600;
-  font-size: clamp(1rem, 1.3vw, 1.25rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.5rem);
   line-height: 1.28;
+  text-wrap: balance;
   -webkit-text-stroke: 0.34em var(--ceu);
   paint-order: stroke fill;
 }
@@ -212,6 +213,26 @@ button {
   }
 }
 
+/* na primeira vez de cada gesto, diz em uma frase o que a mão do exemplo faz */
+.como {
+  position: absolute;
+  left: 50%;
+  top: clamp(12px, 3.2vh, 32px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--margem) - 200px);
+  padding: 10px 22px 11px;
+  border-radius: 999px;
+  background: var(--titulo);
+  color: var(--papel);
+  font-weight: 600;
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
 .placar {
   position: absolute;
   inset: auto 0 0;
@@ -250,6 +271,16 @@ button {
   color: var(--titulo);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* o resultado da prova é o número que a pessoa leva embora */
+#na-mao.provou {
+  animation: provou 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+  transform-origin: 0 80%;
+}
+@keyframes provou {
+  50% {
+    transform: scale(1.22) rotate(-3deg);
+  }
 }
 .contas .barrados dd {
   color: var(--marcada);
@@ -528,6 +559,11 @@ button {
   text-underline-offset: 0.25em;
 }
 
+/* no fim, o placar é do resultado: o campo e a câmera já não importam */
+.do-jogo.fim :is(.campo-de-agora, #ligar, #desligar) {
+  display: none;
+}
+
 .camera {
   position: absolute;
   right: 16px;
@@ -590,6 +626,11 @@ button {
   margin-top: 0.8em;
   text-wrap: pretty;
 }
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
+  gap: 0 clamp(28px, 5vw, 72px);
+}
 .rede-toda,
 .fisica,
 .furo {
@@ -622,14 +663,18 @@ button {
   overflow: visible;
   font-family: Rubik, sans-serif;
 }
+.bloco .legenda {
+  max-width: none;
+  margin-bottom: 0.6em;
+}
 .legenda span {
   display: inline-block;
-  margin-right: 1.1em;
+  margin-right: 1.4em;
   white-space: nowrap;
 }
 .desenho .chave {
   display: inline-block;
-  width: 24px;
+  width: 30px;
 }
 .desenho text {
   fill: var(--tinta);
@@ -640,6 +685,7 @@ button {
 .desenho .fraco {
   fill: var(--tinta-2);
 }
+.metodos .desenho,
 .curva .desenho,
 .maos .desenho {
   margin-top: 28px;
@@ -731,11 +777,18 @@ footer a {
     gap: 0;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+  .contas dt {
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
   .contas dd {
-    font-size: 3.1rem;
+    font-size: 2.7rem;
   }
   .contas {
-    gap: 22px;
+    gap: clamp(14px, 4vw, 34px);
+  }
+  .contas:not(:has(.barrados:not([hidden]))) {
+    gap: 28px;
   }
   .da-aula .grande {
     text-align: center;
@@ -743,14 +796,29 @@ footer a {
     padding-block: 9px 10px;
   }
   #fala {
-    font-size: 0.97rem;
+    font-size: clamp(0.97rem, 2.4vw, 1.2rem);
     min-height: 2.6em;
   }
+  /* três linhas curtas, no céu limpo à esquerda do sol */
   .cartaz p {
-    max-width: 21em;
+    max-width: 15.5em;
+    margin-top: -4px;
+    font-size: clamp(0.97rem, 2.9vw, 1.45rem);
   }
-  .do-jogo.fim :is(#ligar, #desligar) {
+  .do-jogo.fim .niveis {
     display: none;
+  }
+  /* ao lado dos dois botões do canto, para não cobrir quem recebe */
+  .como {
+    top: 12px;
+    left: 14px;
+    transform: none;
+    max-width: calc(100% - 136px);
+    padding: 8px 16px 9px;
+    border-radius: 22px;
+    font-size: 1rem;
+    text-align: left;
+    text-wrap: pretty;
   }
   .do-jogo {
     grid-template-columns: minmax(0, 1fr);
@@ -799,10 +867,17 @@ footer a {
     width: 148px;
   }
 }
-@media (max-width: 380px) {
-  :root {
-    --placar: 312px;
+/* com as barras do Safari sobra pouco céu: o subtítulo sobe para não pisar nos morros */
+@media (max-width: 860px) and (max-height: 700px) {
+  .cartaz h1 {
+    font-size: 4.5rem;
   }
+  .cartaz p {
+    margin-top: -11px;
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 380px) {
   .cartaz h1 {
     font-size: 4.3rem;
   }
@@ -814,6 +889,19 @@ footer a {
     clip-path: inset(50%);
     width: 1px;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 340px) {
+  :root {
+    --placar: 312px;
+  }
+  .campo-de-agora {
+    font-size: 0.85rem;
+  }
+  .botoes {
+    gap: 0 12px;
+    font-size: 0.86rem;
   }
 }
 

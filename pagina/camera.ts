@@ -160,10 +160,13 @@ export class Camera {
     const { width: w, height: h } = g.canvas;
     g.clearRect(0, 0, w, h);
     if (!mao) return;
+    // traço do tamanho da mão, para não virar um borrão quando ela está longe
+    const palmo = Math.hypot((mao[0]!.x - mao[9]!.x) * w, (mao[0]!.y - mao[9]!.y) * h);
+    const grossura = Math.min(Math.max(palmo * 0.09, 1.5), 6);
     g.lineCap = g.lineJoin = "round";
-    for (const [cor, grosso] of [["#3a1020", 9], [this.estado === "armada" ? "#f3b431" : "#f9eed6", 5]] as const) {
+    for (const [cor, grosso] of [["#3a1020", 1.9], [this.estado === "armada" ? "#f3b431" : "#f9eed6", 1]] as const) {
       g.strokeStyle = cor;
-      g.lineWidth = grosso;
+      g.lineWidth = grosso * grossura;
       g.beginPath();
       let solto = true;
       for (const k of OSSOS) {
@@ -180,7 +183,7 @@ export class Camera {
     g.fillStyle = "#ec7230";
     for (const { x, y } of mao) {
       g.beginPath();
-      g.arc(x * w, y * h, 5, 0, 7);
+      g.arc(x * w, y * h, grossura, 0, 7);
       g.fill();
     }
   }

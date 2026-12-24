@@ -1,20 +1,14 @@
 /** O palco: campo em arcos de dez em dez metros, sol listrado, gente, vento e discos. */
 import * as THREE from "three";
-import { Bonecos } from "./bonecos.ts";
-import { Faixas } from "./faixas.ts";
+import { Bonecos, type Pessoa } from "./bonecos.ts";
+import { Faixas, type Voos } from "./faixas.ts";
+import type { Lugar, Olhar, Palco } from "./palco.ts";
 import { DIA, NOITE, type Tema } from "./tema.ts";
 
 THREE.ColorManagement.enabled = false;
 
 const SOL: [number, number] = [1.5, -0.35];
 const LUA: [number, number] = [-0.9, -0.5];
-
-export interface Olhar {
-  de: [number, number, number];
-  para: [number, number, number];
-  /** abertura vertical, em graus */
-  lente: number;
-}
 
 const vetor = (hex: string) => {
   const c = new THREE.Color(hex);
@@ -90,10 +84,10 @@ void main() {
   gl_FragColor = vec4(abs(vV - .5) < .17 ? b : a, 1.);
 }`;
 
-export class Cena {
-  readonly faixas = new Faixas();
-  readonly bonecos = new Bonecos(14);
-  readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 500);
+export class Cena implements Palco {
+  private readonly faixas = new Faixas();
+  private readonly bonecos = new Bonecos(14);
+  private readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 500);
   private readonly render: THREE.WebGLRenderer;
   private readonly mundo = new THREE.Scene();
   private readonly chao: THREE.ShaderMaterial;
@@ -108,6 +102,7 @@ export class Cena {
   private readonly alvo = { de: new THREE.Vector3(0, 9, 13), para: new THREE.Vector3(0, 0, -19), lente: 36 };
   private readonly m = new THREE.Matrix4();
   private readonly cor = new THREE.Color();
+  private noite = false;
   largura = 1;
   altura = 1;
 
@@ -207,6 +202,22 @@ export class Cena {
     }
   }
 
+  get gente(): Pessoa[] {
+    return this.bonecos.gente;
+  }
+
+  mostrar(voos: Voos | undefined): void {
+    this.faixas.mostrar(voos);
+  }
+
+  relogio(agora: number): void {
+    this.faixas.relogio(agora);
+  }
+
+  ajustar(o: { cauda?: number; abre?: number; largura?: number; raio?: number }): void {
+    this.faixas.ajustar(o);
+  }
+
   vestir(noite: boolean): void {
     const t: Tema = noite ? NOITE : DIA;
     this.render.setClearColor(new THREE.Color(t.ceu), 1);
@@ -217,8 +228,8 @@ export class Cena {
     u.linha!.value = vetor(t.linha);
     u.refletor!.value = t.refletor ? 1 : 0;
     this.sol.material.uniforms.aneis!.value = t.sol.map(vetor);
-    this.sol.position.set(noite ? 62 : 26, noite ? 52 : 9, -215);
-    this.sol.scale.setScalar(noite ? 54 : 124);
+    this.noite = noite;
+    this.pendurar();
     this.serras[0]!.material.color.set(t.serra);
     this.serras[1]!.material.color.set(t.serraDeTras);
     const s = noite ? LUA : SOL;
@@ -226,12 +237,23 @@ export class Cena {
     this.bonecos.sombra(t.sombra, s);
   }
 
-  medir(largura: number, altura: number, nitidez: number): void {
+  /** O sol fica atrás da serra; a lua, menor, no alto. Em tela em pé os dois encolhem para caber. */
+  private pendurar(): void {
+    const emPe = this.largura < this.altura;
+    if (this.noite) this.sol.position.set(emPe ? 26 : 62, emPe ? 47 : 52, -215);
+    else this.sol.position.set(emPe ? 25 : 34, emPe ? 12 : 9, -215);
+    this.sol.scale.setScalar(this.noite ? (emPe ? 40 : 54) : emPe ? 88 : 124);
+  }
+
+  /** `sobe` empurra a cena para cima, em pixels, para o placar caber embaixo. */
+  medir(largura: number, altura: number, nitidez: number, sobe = 0): void {
     this.largura = largura;
     this.altura = altura;
     this.render.setPixelRatio(nitidez);
     this.render.setSize(largura, altura, false);
     this.camera.aspect = largura / altura;
+    this.camera.setViewOffset(largura, altura, 0, sobe, largura, altura);
+    this.pendurar();
   }
 
   /** Para onde a câmera vai. Com `ja`, corta em vez de andar. */
@@ -277,7 +299,7 @@ export class Cena {
   }
 
   /** Um mastro com fitinha para cada vento. */
-  ventos(lista: { x: number; y: number; ventoX: number; ventoY: number }[]): void {
+  ventos(lista: Lugar[]): void {
     const onde = this.fitinhas.getAttribute("onde") as THREE.InstancedBufferAttribute;
     const vento = this.fitinhas.getAttribute("vento") as THREE.InstancedBufferAttribute;
     lista.forEach((v, i) => {

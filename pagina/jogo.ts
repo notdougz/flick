@@ -1,6 +1,7 @@
 /**
- * O jogo: cinco discos para a pessoa, cinco para a rede, no mesmo campo e com o mesmo vento. A rede é a
- * que acabou de treinar neste aparelho; se o treino ainda não chegou nela, o jogo começa e ela se atrasa.
+ * A vez da pessoa: primeiro um passo a passo jogável, de três lançamentos, e depois a partida de cinco
+ * discos contra a IA, no mesmo campo e com o mesmo vento. A IA é a que acabou de treinar neste aparelho; se
+ * o treino ainda não chegou nela, o jogo começa e ela se atrasa.
  *
  * Tudo anda pelo relógio que vem de fora, nada por setTimeout: assim dá para pausar quando a aba some
  * e para filmar quadro a quadro.
@@ -12,47 +13,47 @@ import { ADVERSARIAS } from "../src/licoes.ts";
 import { LIMITES, decidir } from "../src/rede.ts";
 import { HORIZONTE, sente, suave } from "./aula.ts";
 import type { Pessoa } from "./pose.ts";
-import { nivelar, type Olhar, type Palco } from "./palco.ts";
+import { atras, nivelar, type Olhar, type Palco } from "./palco.ts";
 import { umVoo } from "./quadro.ts";
-import { CORRE_ATE, REACAO, RODADAS, aquecimento, doGesto, maoBoa, porQueErrou, quemPega, rodadas, type Motivo, type Pegada } from "./regra.ts";
+import { AJUDA_NA_PARTIDA, ARCO, CORRE_ATE, LICOES, REACAO, RODADAS, ajudar, barrigaDe, doGesto, maoBoa, porQueErrou, quemPega, rodadas, type Motivo, type Pegada } from "./regra.ts";
 import { CORES } from "./tema.ts";
 
 const GRAU = Math.PI / 180;
 export type Vez = 0 | 1;
 export type Fonte = "ponteiro" | "camera" | "teclado";
-export type Estado = "mirar" | "armar" | "voo" | "respiro" | "fim";
-export type Recado = Motivo | Falha | "fora" | "pegou" | "aqueceu" | "";
+/** `pronto` é o respiro entre o passo a passo e a partida */
+export type Estado = "mirar" | "armar" | "voo" | "respiro" | "pronto" | "fim";
+export type Recado = Motivo | Falha | "fora" | "bateu" | "reto" | "pegou" | "";
 
-type Jeito = { mira: Olhar; voo: Olhar };
-const DEITADA: Jeito = {
-  mira: nivelar([0, 4.4, 8.6], [0, -14], 46, HORIZONTE.deitada),
-  voo: nivelar([0, 4.6, 6], [0, -17], 40, HORIZONTE.deitada),
-};
-const EM_PE: Jeito = {
-  mira: nivelar([0, 6.4, 8.8], [0, -14], 60, HORIZONTE.emPe),
-  voo: nivelar([0, 6.8, 6.4], [0, -16], 54, HORIZONTE.emPe),
-};
-const NA_VEZ = { x: 0.1, y: -0.35 };
-/** quem espera a vez fica fora do caminho do gesto */
-const ESPERA = { x: -4.7, y: 0.6 };
-const ESPERA_EM_PE = { x: -2.5, y: -1.7 };
+const DEITADA: Olhar = nivelar([0, 3.6, 8.6], [0, -14], 34, HORIZONTE.deitada);
+const emPe = (aspecto: number): Olhar => atras(0, 4.6, [0, -14], aspecto, HORIZONTE.emPe);
+/** o pé de pivô de quem lança fica na origem do campo */
+const NA_VEZ = { x: 0, y: 0 };
+/** quem espera a vez fica fora do caminho do gesto; em tela estreita não cabe, e sai de cena */
+const ESPERA = { x: -4, y: 1.4 };
+/** no fim, os dois lado a lado */
+const NO_FIM = [{ x: -0.95, y: 0 }, { x: 0.95, y: 0 }] as const;
+/** na câmera a mira é bem mais solta, e a ajuda acompanha */
+const AJUDA_NA_CAMERA = 0.8;
 
 export class Jogo {
   nivel = 0;
   estado: Estado = "mirar";
   vez: Vez = 0;
-  /** de 0 a 4; -1 é antes da primeira */
+  /** de 0 a 4 */
   rodada = 0;
-  aquecendo = true;
+  /** em qual dos três passos está, ou `undefined` na partida */
+  licao: number | undefined;
   marcas: [boolean[], boolean[]] = [[], []];
   recado: Recado = "";
-  /** é a vez da rede, e ela ainda está treinando */
+  /** é a vez da IA, e ela ainda está treinando */
   esperando = false;
   ultima: Pegada | undefined;
-  /** de que mão o disco vai sair: 1 flick, -1 backhand */
+  /** de que mão o disco vai sair: 1 forehand, -1 backhand */
   lado: 1 | -1 = 1;
   /** a mira de quem joga no teclado */
   mira = { forca: 13, direcao: 0, inclinacao: 0, ligada: false };
+  fonte: Fonte = "ponteiro";
   aoMudar: () => void = () => {};
   readonly campoDeAgora: () => Cenario = () => this.c;
   private palco: Palco;
@@ -60,8 +61,11 @@ export class Jogo {
   private readonly voo = new Campo(1, true);
   private readonly ritmo: Partial<Record<Fonte, number>> = {};
   private readonly sabe = { reto: false, arco: false };
-  private fonte: Fonte = "ponteiro";
-  private semente = 1;
+  /** a pessoa já pôs a mão neste disco: o exemplo some */
+  private tocado = false;
+  /** quantas vezes errou este passo: a ajuda cresce com elas */
+  private erros = 0;
+  private fezArco = false;
   private jogadas: Cenario[] = [];
   private c!: Cenario;
   private t = 0;
@@ -82,29 +86,43 @@ export class Jogo {
     this.montar();
   }
 
-  comecar(semente: number, parado = false): void {
-    this.semente = semente;
+  /** @param passoAPasso começa pelos três lançamentos guiados, ou vai direto para a partida */
+  comecar(semente: number, passoAPasso: boolean, parado = false): void {
     this.parado = parado;
     this.jogadas = rodadas(semente);
     this.marcas = [[], []];
     this.rodada = 0;
     this.vez = 0;
+    this.licao = passoAPasso ? 0 : undefined;
+    this.erros = 0;
     const novo = (cor: number, x: number, y: number, tamanho: number): Pessoa => ({ x, y, olha: 0, humor: "esperando", quanto: 0, fase: cor * 2.3, cor, tamanho, lado: 1 });
     const g = this.palco.gente;
     g.length = 0;
-    g.push(novo(3, NA_VEZ.x, NA_VEZ.y, 1.15), novo(1, 0, 2.6, 0), novo(0, 0, 20, 1.5), novo(5, ESPERA.x, ESPERA.y, 1.15));
+    g.push(novo(3, NA_VEZ.x, NA_VEZ.y, 1.15), novo(1, 0, 2.6, 0), novo(0, 0, 20, 1.6), novo(5, ESPERA.x, ESPERA.y, 0));
+    this.palco.linhas(true);
     this.mirar();
+    this.reenquadrar();
   }
 
-  /** Lança com esta fonte sem ter o ritmo dela? Então o próximo disco é de aquecimento. */
+  /** Pula o que falta do passo a passo. */
+  irParaPartida(): void {
+    this.licao = undefined;
+    this.estado = "pronto";
+    this.vez = 0;
+    this.t = 0;
+    this.recado = "";
+    this.palco.mostrar(undefined);
+    this.c = this.jogadas[0]!;
+    this.montar();
+    this.aoMudar();
+  }
+
+  /** De onde vem o gesto: mouse e dedo, teclado ou a mão na câmera. */
   usar(fonte: Fonte): void {
-    if (this.estado !== "mirar" || this.vez) return;
+    if (fonte === this.fonte) return;
     this.fonte = fonte;
-    const falta = fonte !== "teclado" && !this.ritmo[fonte];
-    if (falta !== this.aquecendo) {
-      this.aquecendo = falta;
-      this.mirar();
-    }
+    this.mira.ligada = false;
+    this.aoMudar();
   }
 
   private mirar(recado: Recado = ""): void {
@@ -112,7 +130,8 @@ export class Jogo {
     this.vez = 0;
     this.t = 0;
     this.recado = recado;
-    this.c = this.aquecendo ? aquecimento(this.semente) : this.jogadas[this.rodada]!;
+    this.tocado = false;
+    this.c = this.licao === undefined ? this.jogadas[this.rodada]! : LICOES[this.licao]!;
     this.mira.ligada = false;
     this.palco.mostrar(undefined);
     this.montar();
@@ -121,28 +140,22 @@ export class Jogo {
 
   private montar(): void {
     const { c, palco } = this;
-    const jeito = this.jeito;
-    palco.olhar(jeito.mira, this.parado);
-    palco.ventos([c]);
-    palco.aro(0, c.x, c.y, 1.5, CORES.CREME);
+    palco.ventos(c.ventoX || c.ventoY ? [c] : []);
+    palco.aro(0, c.x, c.y, 1.2, CORES.CREME);
     palco.quantosAros(1);
-    const recebe = palco.gente[2]!;
+    const [, marca, recebe] = palco.gente as [Pessoa, Pessoa, Pessoa];
     recebe.x = c.x;
     recebe.y = c.y;
-    const marca = palco.gente[1]!;
-    marca.tamanho = c.marcador ? 1.15 : 0;
+    marca.tamanho = c.marcador && this.estado !== "fim" ? 1.15 : 0;
     marca.x = c.mx;
     marca.y = c.my;
     marca.olha = Math.PI + Math.atan2(c.mx, c.my);
     sente(marca, "marcando", 1);
   }
 
-  private get jeito(): Jeito {
-    return this.palco.largura < this.palco.altura * 0.9 ? EM_PE : DEITADA;
-  }
-
   reenquadrar(): void {
-    this.palco.olhar(this.jeito.mira, true);
+    const aspecto = this.palco.largura / this.palco.altura;
+    this.palco.olhar(aspecto < 0.9 ? emPe(aspecto) : DEITADA, true);
   }
 
   /** Quanto o ângulo na tela é mais aberto que o ângulo no campo. */
@@ -163,15 +176,20 @@ export class Jogo {
     return this.estado === "mirar" && this.vez === 0 && this.t > 0.25;
   }
 
-  /** O exemplo animado do gesto: aparece na primeira vez de cada jeito, reto e em arco, e some no primeiro toque. */
+  /** Este disco pede curva: é o passo da curva, ou tem marcador na frente. */
+  get pedeArco(): boolean {
+    return this.licao === 1 || this.c.marcador;
+  }
+
+  /** O exemplo animado do gesto: em todo passo, até a pessoa pôr a mão. Na partida, só para quem pulou o passo a passo. */
   get ensina(): boolean {
-    return this.estado === "mirar" && this.fonte === "ponteiro" && !this.sabe[this.c.marcador ? "arco" : "reto"] && (this.aquecendo || this.c.marcador);
+    return this.estado === "mirar" && this.fonte === "ponteiro" && !this.tocado && (this.licao !== undefined || !this.sabe[this.pedeArco ? "arco" : "reto"]);
   }
 
   /** A pessoa pôs a mão: o exemplo já fez o que tinha de fazer. */
   tocou(): void {
-    if (!this.ensina) return;
-    this.sabe[this.c.marcador ? "arco" : "reto"] = true;
+    this.tocado = true;
+    this.sabe[this.pedeArco ? "arco" : "reto"] = true;
     this.aoMudar();
   }
 
@@ -179,6 +197,7 @@ export class Jogo {
   falhou(porque: Falha | "fora"): void {
     if (!this.podeLancar) return;
     this.recado = porque;
+    this.tocado = false;
     this.aoMudar();
   }
 
@@ -192,7 +211,16 @@ export class Jogo {
     const { r, ritmo } = this.ler(pontos, fonte, lado);
     if (ritmo) this.ritmo[fonte] = ritmo;
     if (!r.ok) return this.falhou(fora && r.motivo !== "para-tras" ? "fora" : r.motivo);
-    this.soltar(r.lancamento, r.mao < r.pico * 0.5);
+    this.fezArco = Math.abs(barrigaDe(pontos)) > ARCO;
+    this.soltar(ajudar(r.lancamento, this.c, this.folga(fonte)), r.mao < r.pico * 0.5);
+  }
+
+  /** O quanto a mira é ajudada: muito no passo a passo e quase nada na partida, que vale ponto. */
+  private folga(fonte: Fonte): number {
+    if (this.licao === undefined) return fonte === "camera" ? AJUDA_NA_CAMERA : AJUDA_NA_PARTIDA;
+    // com marcador, o risco reto tem de bater nele: é assim que se descobre o arco. Depois de dois erros, ajuda igual
+    if (this.licao === 2 && !this.fezArco && this.erros < 2) return 0;
+    return 1 + this.erros * 0.3;
   }
 
   /** Do gesto para o lançamento, com a perspectiva da tela e o ritmo da pessoa. */
@@ -207,7 +235,7 @@ export class Jogo {
     return { r: doGesto(pontos, lado, ritmo ?? 1, achata), ritmo };
   }
 
-  /** No que daria este gesto, sem lançar o disco. Quem usa é o modo de filmar. */
+  /** No que daria este gesto, sem ajuda e sem lançar o disco. Quem usa é o modo de filmar. */
   ensaiar(pontos: Ponto[], lado: 1 | -1): Pegada | undefined {
     const { r } = this.ler(pontos, "ponteiro", lado);
     if (!r.ok) return undefined;
@@ -216,10 +244,11 @@ export class Jogo {
     return quemPega(this.voo, 0, this.c);
   }
 
-  /** Vai direto para a rodada `n`, de 0 a 4. Também é só para filmar. */
-  pular(n: number): void {
-    this.aquecendo = false;
-    this.rodada = n;
+  /** Vai direto para o passo `n` (0 a 2) ou para a rodada `n` (0 a 4). Só para filmar e testar. */
+  pular(n: number, passo = false): void {
+    this.licao = passo ? n : undefined;
+    if (!passo) this.rodada = n;
+    this.erros = 0;
     this.mirar();
   }
 
@@ -230,7 +259,9 @@ export class Jogo {
     const passo = { ArrowLeft: ["direcao", -2 * GRAU], ArrowRight: ["direcao", 2 * GRAU], ArrowUp: ["forca", 0.5], ArrowDown: ["forca", -0.5], a: ["inclinacao", -4 * GRAU], d: ["inclinacao", 4 * GRAU] } as const;
     if (tecla === "f") this.lado = this.lado > 0 ? -1 : 1;
     else if (tecla === " " || tecla === "Enter") {
-      this.soltar(braco(m.forca, m.direcao, m.inclinacao, this.lado));
+      this.usar("teclado");
+      this.fezArco = Math.abs(m.inclinacao) > 9 * GRAU;
+      this.soltar(ajudar(braco(m.forca, m.direcao, m.inclinacao, this.lado), this.c, this.folga("teclado")));
       return true;
     } else if (tecla in passo) {
       const [qual, quanto] = passo[tecla as keyof typeof passo];
@@ -239,6 +270,7 @@ export class Jogo {
     } else return false;
     this.usar("teclado");
     this.sabe.reto = this.sabe.arco = true;
+    this.recado = "";
     m.ligada = true;
     this.aoMudar();
     return true;
@@ -258,11 +290,9 @@ export class Jogo {
     this.receber.x = c.x + (p.x - c.x) * corre;
     this.receber.y = c.y + (p.y - c.y) * corre;
     palco.mostrar(umVoo(voo, p, this.vez ? 5 : 0));
-    palco.ajustar({ cauda: 1.4, abre: 5, largura: 0.46, raio: 0.3 });
+    palco.ajustar({ cauda: 1.4, abre: 5, largura: 0.42, raio: 0.27 });
     palco.relogio(0);
-    const v = this.jeito.voo;
-    if (!this.parado) palco.olhar({ ...v, para: [c.x * 0.45, v.para[1], v.para[2]] });
-    this.recado = p.pegou ? "pegou" : this.vez ? "" : porQueErrou(l, c);
+    this.recado = this.vez ? "" : p.pegou ? "pegou" : p.bateu ? "bateu" : porQueErrou(l, c);
     // faltou força porque a mão freou: pedir mais rapidez não ajuda, pedir para não frear ajuda
     if (this.recado === "devagar" && freou) this.recado = "parou";
     this.estado = "voo";
@@ -273,24 +303,31 @@ export class Jogo {
 
   private resolver(): void {
     const p = this.ultima!;
-    if (this.aquecendo) {
-      if (p.pegou) this.recado = "aqueceu";
-    } else this.marcas[this.vez][this.rodada] = p.pegou;
+    if (this.licao === undefined) this.marcas[this.vez][this.rodada] = p.pegou;
+    // no passo da curva, reto não vale: a pessoa só passa depois de ver o disco dobrar
+    else if (this.licao === 1 && p.pegou && !this.fezArco && this.erros < 3) this.recado = "reto";
     this.estado = "respiro";
     this.t = 0;
-    this.demora = this.vez ? 1.3 : p.pegou ? 1.5 : 2.6;
+    this.demora = this.vez ? 1.3 : p.pegou && this.recado !== "reto" ? 1.4 : 1.8;
     this.aoMudar();
   }
 
   private seguir(): void {
-    if (this.aquecendo) {
-      this.aquecendo = false;
-      return this.mirar();
+    if (this.licao !== undefined) {
+      if (this.recado !== "pegou") {
+        this.erros++;
+        // o motivo do erro fica na tela enquanto a pessoa tenta de novo
+        return this.mirar(this.recado);
+      }
+      this.erros = 0;
+      if (++this.licao < LICOES.length) return this.mirar();
+      return this.irParaPartida();
     }
     if (!this.vez) {
       this.vez = 1;
       this.estado = "armar";
       this.esperando = false;
+      this.recado = "";
       this.t = 0;
       this.palco.mostrar(undefined);
       this.montar();
@@ -310,7 +347,7 @@ export class Jogo {
     return [this.marcas[0].filter(Boolean).length, this.marcas[1].filter(Boolean).length];
   }
 
-  /** Ganhou e ainda tem rede mais treinada para enfrentar? */
+  /** Ganhou e ainda tem IA mais treinada para enfrentar? */
   get subiu(): boolean {
     const [eu, ela] = this.pontos;
     return eu > ela && this.nivel < ADVERSARIAS.length - 1;
@@ -318,7 +355,8 @@ export class Jogo {
 
   avancar(dt: number): void {
     this.t += dt;
-    if (this.estado === "armar" && this.t > (this.parado ? 0.4 : 1)) {
+    if (this.estado === "pronto" && this.t > 2.4) this.mirar();
+    else if (this.estado === "armar" && this.t > (this.parado ? 0.4 : 1)) {
       const rede = this.rede(this.nivel);
       if (rede) this.soltar(decidir(rede, this.c));
       else if (!this.esperando) {
@@ -333,11 +371,13 @@ export class Jogo {
   private arrumar(dt: number): void {
     const { t, estado, palco, c, receber } = this;
     const g = palco.gente;
-    const espera = palco.largura < palco.altura * 0.9 ? ESPERA_EM_PE : ESPERA;
+    const estreita = palco.largura < palco.altura * 0.9;
     const anda = this.parado ? 1 : 1 - Math.exp(-dt * 7);
     for (const q of [0, 1] as const) {
       const p = g[q ? 3 : 0]!;
-      const onde = q === this.vez ? NA_VEZ : espera;
+      const onde = estado === "fim" ? NO_FIM[q] : q === this.vez ? NA_VEZ : ESPERA;
+      const cabe = q === this.vez || estado === "fim" || (!estreita && this.licao === undefined);
+      p.tamanho = cabe ? 1.15 : 0;
       p.x += (onde.x - p.x) * anda;
       p.y += (onde.y - p.y) * anda;
       if (estado === "fim") {
@@ -348,14 +388,19 @@ export class Jogo {
         continue;
       }
       p.olha = 0;
-      if (q !== this.vez) sente(p, "esperando", 1);
+      // no exemplo e enquanto a pessoa arrasta, o disco está no dedo
+      const naMao = estado === "mirar" && !this.ensina && !(this.tocado && this.fonte === "ponteiro");
+      const comDisco = q === this.vez && (estado === "armar" || naMao);
+      p.disco = comDisco ? (q ? 5 : 0) : undefined;
+      if (q !== this.vez || estado === "pronto") sente(p, "esperando", 1);
       else if (estado === "mirar") sente(p, "lancando", 0, this.lado);
       else if (estado === "armar") sente(p, "lancando", 0, this.ladoDela);
       else sente(p, "lancando", estado === "voo" ? suave(t / 0.12 + 0.3) : 1, this.lado);
     }
     const r = g[2]!;
     r.olha = Math.PI + Math.atan2(r.x, r.y);
-    if (estado === "mirar" || estado === "armar" || estado === "fim") {
+    r.disco = undefined;
+    if (estado === "mirar" || estado === "armar" || estado === "pronto" || estado === "fim") {
       r.x += (c.x - r.x) * anda;
       r.y += (c.y - r.y) * anda;
       sente(r, "esperando", 1);
@@ -366,13 +411,18 @@ export class Jogo {
     r.x = c.x + (receber.x - c.x) * k;
     r.y = c.y + (receber.y - c.y) * k;
     const falta = p.quando - t;
-    if (estado === "respiro") sente(r, p.pegou ? "feliz" : "triste", suave(t / 0.25));
+    // o disco que chegou passa para a mão de quem pegou
+    palco.ajustar({ raio: estado === "respiro" && p.pegou ? 0 : 0.27 });
+    if (estado === "respiro") {
+      sente(r, p.pegou ? "feliz" : "triste", suave(t / 0.25));
+      if (p.pegou) r.disco = this.vez ? 5 : 0;
+    }
     else if (p.pegou && falta < 0.4) sente(r, "pegando", suave(1 - falta / 0.4), p.x > c.x ? 1 : -1);
     else if (t > REACAO && Math.hypot(receber.x - r.x, receber.y - r.y) > 0.3) {
       sente(r, "correndo", 1);
       r.olha = Math.atan2(receber.x - c.x, receber.y - c.y);
     } else sente(r, "esperando", 1);
-    palco.aro(0, c.x, c.y, 1.5, estado === "respiro" && p.pegou ? CORES.MOSTARDA : CORES.CREME);
+    palco.aro(0, c.x, c.y, 1.2, estado === "respiro" && p.pegou ? CORES.MOSTARDA : CORES.CREME);
     palco.quantosAros(1);
     palco.relogio(estado === "respiro" ? p.quando + t : t);
   }

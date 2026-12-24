@@ -1,12 +1,14 @@
 /**
- * As regras do jogo, iguais para a pessoa e para a rede: mesmo lugar, mesmo vento, e quem recebe
- * corre do mesmo jeito atrás dos dois discos. O voo é a mesma física do treino, sem empurrãozinho.
+ * As regras do jogo, iguais para a pessoa e para a IA: mesmo lugar, mesmo vento, e quem recebe corre do
+ * mesmo jeito atrás dos dois discos. O voo é a mesma física do treino. A mira da pessoa ganha uma ajuda
+ * (`ajudar`), grande no passo a passo e pequena na partida, e a página "Como foi feito" conta isso.
  */
-import { Campo, PONTOS_POR_TRILHA, SEGUNDOS_POR_PONTO, sortear, type Cenario } from "../src/campo.ts";
+import { Campo, MARCADOR, PONTOS_POR_TRILHA, SEGUNDOS_POR_PONTO, sortear, type Cenario } from "../src/campo.ts";
 import type { Lancamento } from "../src/disco.ts";
 import { braco, lerGesto, maoPara, type Ponto, type Resultado } from "../src/gesto.ts";
 import { LIMITES } from "../src/rede.ts";
 import { Sorte } from "../src/sorte.ts";
+import { FUNDO, GOL } from "./cenario.ts";
 
 const GRAU = Math.PI / 180;
 export const RODADAS = 5;
@@ -50,18 +52,21 @@ export function quemPega(campo: Campo, i: number, c: Cenario): Pegada {
   return melhor;
 }
 
-/** Cinco jogadas: três de campo aberto e duas com alguém marcando. Perto o bastante para um braço comum. */
+/**
+ * Cinco jogadas: três de campo aberto e duas com marcador. Quem recebe está sempre dentro da zona de
+ * pontuação, então disco na mão é ponto, como no jogo de verdade.
+ */
 export function rodadas(semente: number): Cenario[] {
   const sorte = new Sorte(semente);
   const sai: Cenario[] = [];
-  const distancias = [14, 21, 27, 16, 22];
+  const distancias = [14, 18, 22, 15, 19];
   for (let r = 0; r < RODADAS; r++) {
     const marcada = r >= 3;
     for (;;) {
       const c = sortear(sorte, 1, marcada ? "marcada" : "livre")[0]!;
       const d = Math.hypot(c.x, c.y);
       const a = Math.atan2(c.x, c.y);
-      if (Math.abs(d - distancias[r]!) > 3 || Math.abs(a) > 26 * GRAU) continue;
+      if (Math.abs(d - distancias[r]!) > 2 || Math.abs(a) > 20 * GRAU || c.y < GOL + 0.8 || c.y > FUNDO - CORRE_ATE) continue;
       // quem marca fica no caminho, senão não é marcação
       if (marcada && Math.abs(Math.atan2(c.mx, c.my) - a) > 12 * GRAU) continue;
       sai.push(c);
@@ -71,12 +76,9 @@ export function rodadas(semente: number): Cenario[] {
   return sai;
 }
 
-/** O disco do aquecimento: perto, quase de frente e sem marcador. */
-export function aquecimento(semente: number): Cenario {
-  const sorte = new Sorte(semente);
-  const a = sorte.entre(-10, 10) * GRAU;
-  return { x: 17 * Math.sin(a), y: 17 * Math.cos(a), z: 1.3, ventoX: sorte.entre(-1, 1), ventoY: sorte.entre(-1, 1), marcador: false, mx: 0, my: 2.6 };
-}
+const lugar = (longe: number, graus: number): Cenario => ({ x: longe * Math.sin(graus * GRAU), y: longe * Math.cos(graus * GRAU), z: 1.3, ventoX: 0, ventoY: 0, marcador: false, mx: 0, my: 0 });
+/** O passo a passo, um campo para cada: reto, com curva, e com alguém marcando. Perto, quase de frente e sem vento. */
+export const LICOES: readonly Cenario[] = [lugar(14, 4), lugar(16, -7), { ...lugar(15, 3), marcador: true, mx: MARCADOR.distancia * Math.sin(-6 * GRAU), my: MARCADOR.distancia * Math.cos(-6 * GRAU) }];
 
 /** Que velocidade de mão chega bem neste campo, mirando reto: o meio das forças que dão certo. */
 export function maoBoa(c: Cenario, lado: 1 | -1): number {
@@ -106,6 +108,10 @@ function arco(ps: Ponto[]): { rumo: number; barriga: number } {
   return { rumo: Math.atan2(dx, dy), barriga: barriga / longe };
 }
 
+/** A partir daqui o traço é um arco, e não uma reta que tremeu. */
+export const ARCO = 0.07;
+export const barrigaDe = (ps: Ponto[]): number => (ps.length > 2 ? arco(ps).barriga : 0);
+
 /** o disco sai até tanto para fora da reta, e inclina este tanto a mais para voltar */
 const ABRE = 21 * GRAU;
 const VOLTA = 1.4;
@@ -113,7 +119,7 @@ const VOLTA = 1.4;
 /**
  * Do gesto na tela para o lançamento. É só leitura da mão: daí para a frente quem manda é a física.
  *
- * `ritmo` é o quanto esta pessoa é mais rápida ou mais lenta que a tabela; sai do disco de aquecimento.
+ * `ritmo` é o quanto esta pessoa é mais rápida ou mais lenta que a tabela; sai do primeiro disco dela.
  * `achata` desfaz a perspectiva: quem arrasta em direção à pessoa na tela lança em direção a ela no campo.
  *
  * Arco desenhado é o caminho que a pessoa quer: o disco sai para o lado da barriga, inclinado para
@@ -161,6 +167,45 @@ export function porQueErrou(l: Lancamento, c: Cenario): Motivo {
     const p = quemPega(campo, i, c);
     const n = p.pegou ? t.custo : p.bateu ? 1000 : 20 + p.faltou * 10 + t.custo;
     if (n < nota) [nota, melhor] = [n, t.motivo];
+  });
+  return melhor;
+}
+
+/** o máximo que a ajuda mexe quando `folga` é 1: na mira, na força (em logaritmo) e na inclinação */
+const MEXE = { mira: 34 * GRAU, forca: Math.log(1.9), inclinacao: 26 * GRAU } as const;
+export const AJUDA_NA_PARTIDA = 0.06;
+
+/**
+ * A mão amiga: procura, em volta do lançamento da pessoa, o mais parecido que chega na mão. `folga` diz até
+ * onde pode procurar, de 0 a 1 ou mais. Quem já acertaria sozinho fica com o próprio lançamento.
+ */
+export function ajudar(l: Lancamento, c: Cenario, folga: number): Lancamento {
+  const um = new Campo(1, true);
+  um.lancar(0, l, c);
+  um.voar();
+  if (!folga || quemPega(um, 0, c).pegou) return l;
+  const passos = [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1];
+  const jeitos: { l: Lancamento; custo: number }[] = [];
+  for (const m of passos)
+    for (const f of passos)
+      for (const i of [0, -0.5, 0.5, -1, 1]) {
+        const k = Math.exp(f * folga * MEXE.forca);
+        const forca = preso(l.forca * k, LIMITES.forca);
+        jeitos.push({
+          custo: Math.hypot(m, f, i),
+          l: { ...l, forca, giro: (l.giro * forca) / l.forca, direcao: preso(l.direcao + m * folga * MEXE.mira, LIMITES.direcao), inclinacao: preso(l.inclinacao + i * folga * MEXE.inclinacao, LIMITES.inclinacao) },
+        });
+      }
+  const campo = new Campo(jeitos.length, true);
+  jeitos.forEach((j, i) => campo.lancar(i, j.l, c));
+  campo.voar();
+  let melhor = l;
+  let nota = Infinity;
+  jeitos.forEach((j, i) => {
+    const p = quemPega(campo, i, c);
+    if (!p.pegou || j.custo >= nota) return;
+    nota = j.custo;
+    melhor = j.l;
   });
   return melhor;
 }

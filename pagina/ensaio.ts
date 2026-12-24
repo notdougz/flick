@@ -2,6 +2,8 @@
 import type { Ponto } from "../src/gesto.ts";
 import type { Jogo } from "./jogo.ts";
 import type { Palco } from "./palco.ts";
+import { maoCheia } from "./pose.ts";
+import { ladoLivre } from "./rastro.ts";
 
 /** Um arco que sai de `a` para o lado de `b` e termina embalado, em segundos `dura`. x e y em pixels da tela. */
 function arrasto(a: { x: number; y: number }, b: { x: number; y: number }, barriga: number, dura: number, unidade: number): Ponto[] {
@@ -18,13 +20,12 @@ function arrasto(a: { x: number; y: number }, b: { x: number; y: number }, barri
 /** Procura, entre os gestos possíveis neste campo, um que acerta. O do meio, para não acertar por um fio. */
 export function gestoCerto(jogo: Jogo, palco: Palco): Ponto[] {
   const c = jogo.campoDeAgora();
-  const lado = c.marcador && Math.atan2(c.mx, c.my) > Math.atan2(c.x, c.y) ? -1 : 1;
+  const lado = ladoLivre(c);
   const unidade = Math.min(palco.largura, palco.altura);
-  const mao = palco.naTela(lado * 1.25, 0, 0.9);
-  const a = { x: mao.x + lado * Math.max(unidade * 0.036, 18), y: mao.y };
+  const a = palco.naTela(...maoCheia(lado));
   const alvo = palco.naTela(c.x, c.y, c.z);
   const certos: Ponto[][] = [];
-  for (const barriga of c.marcador ? [0.2, 0.25, 0.3, 0.16, 0.35] : [0]) {
+  for (const barriga of jogo.pedeArco ? [0.2, 0.25, 0.3, 0.16, 0.35] : [0]) {
     for (const vira of [0, -0.05, 0.05, -0.1, 0.1]) {
       for (let dura = 0.24; dura < 0.8; dura += 0.02) {
         // solta a dois terços do caminho, que é onde a mão de verdade solta

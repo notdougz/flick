@@ -1,13 +1,16 @@
 /** Junta tudo: escolhe quem desenha, roda o relógio e liga os botões. */
+import type { Licao } from "../src/campo.ts";
 import type { Ponto } from "../src/gesto.ts";
-import { AULA_2, Aula, PASSOS } from "./aula.ts";
+import { AULA_2, PASSOS } from "../src/licoes.ts";
+import { Aula } from "./aula.ts";
 import { Camera } from "./camera.ts";
 import type { Jogo } from "./jogo.ts";
 import { lingua, rotular, trocarLingua } from "./lingua.ts";
-import { Painel } from "./painel.ts";
+import { Painel, placarEmTexto } from "./painel.ts";
 import type { Palco } from "./palco.ts";
 import { Plano } from "./plano.ts";
 import { Rastro } from "./rastro.ts";
+import { Ritmo } from "./ritmo.ts";
 
 const pega = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 const pedido = new URLSearchParams(location.search);
@@ -23,7 +26,18 @@ const noite = () => document.documentElement.dataset.tema === "noite";
 let tela = pega<HTMLCanvasElement>("cena");
 let palco: Palco;
 let em3D = false;
-if (!pedido.has("plano") && tela.getContext("webgl2", { antialias: true, powerPreference: "high-performance" })) {
+
+/**
+ * Dá para fazer o 3D em uma placa de vídeo? Sem ela alguns navegadores fazem no processador, a poucos
+ * quadros por segundo, e nem todos avisam: o nome do desenhista entrega. Nesse caso o 2D é bem melhor.
+ */
+function temPlaca(): boolean {
+  const gl = tela.getContext("webgl2", { antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: !filme });
+  if (!gl || filme) return !!gl;
+  const nome = gl.getExtension("WEBGL_debug_renderer_info");
+  return !nome || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(nome.UNMASKED_RENDERER_WEBGL)));
+}
+if (!pedido.has("plano") && temPlaca()) {
   const { Cena } = await import("./cena.ts");
   const cena = new Cena(tela);
   palco = cena;
@@ -46,7 +60,7 @@ function telaNova(): HTMLCanvasElement {
 // ---- tamanho e nitidez
 
 const NITIDEZ = [2, 1.5, 1, 0.75];
-let nivel = NITIDEZ.findIndex((n) => n <= Math.max(devicePixelRatio, 1));
+let nivel = NITIDEZ.findIndex((n) => n <= Math.min(Math.max(devicePixelRatio, 1), em3D ? 2 : 1.5));
 
 function medir(): void {
   const largura = palcoHtml.clientWidth;
@@ -70,17 +84,23 @@ const camera = new Camera(pega<HTMLVideoElement>("video"), pega<HTMLCanvasElemen
 let jogo: Jogo | undefined;
 let jogando = false;
 
+/** atualiza o desenho da rede em "Por dentro", depois que a pessoa chegou lá */
+let redesenhar = () => {};
 aula.aoGuardar = () => {
   painel.guardou();
+  redesenhar();
   if (quieto.matches && !jogando) passo(0);
+};
+aula.aoAndar = () => {
+  if (jogando && jogo!.esperando) painel.jogo(jogo!, camera.estado);
 };
 aula.aoMudar = () => painel.leva();
 
 async function jogar(semente = filme ? 11 : Math.floor(Math.random() * 1e6) + 1): Promise<void> {
   if (!jogo) {
-    const [{ Jogo }, { default: redes }] = await Promise.all([import("./jogo.ts"), import("../dados/redes.json")]);
-    const da = (lista: { leva: number; pesos: number[] }[], leva: number) => lista.find((r) => r.leva === leva)!.pesos;
-    jogo = new Jogo(palco, [da(redes.livre, 8), da(redes.marcada, 40), da(redes.marcada, 1200)]);
+    const { Jogo } = await import("./jogo.ts");
+    // dois cliques seguidos esperam o mesmo arquivo: só o primeiro monta
+    jogo ??= new Jogo(palco, (nivel) => aula.adversaria(nivel));
     jogo.aoMudar = () => painel.jogo(jogo!, camera.estado);
   }
   // o campo vem antes de tudo: com o relógio parado, `medir` desenha na hora
@@ -110,8 +130,7 @@ let tempo = 0;
 let antes = 0;
 let correndo = false;
 let naTela = true;
-let quadros = 0;
-let soma = 0;
+const ritmo = new Ritmo();
 
 function passo(dt: number): void {
   tempo += quieto.matches ? 0 : dt;
@@ -136,23 +155,20 @@ function quadro(agora: number): void {
   passo(dt);
 }
 
-/** Aparelho que não acompanha perde nitidez aos poucos; se nem assim der, passa para o campo visto de cima. */
+/** Aparelho que não acompanha perde nitidez aos poucos; se nem assim der, passa para o desenho em 2D. */
 function medirRitmo(ms: number): void {
-  if (!em3D || ms > 1000) return;
-  soma += ms;
-  if (++quadros < 24) return;
-  const media = soma / quadros;
-  soma = quadros = 0;
-  if (media < 30) return;
-  if (nivel < NITIDEZ.length - 1 && media < 90) nivel++;
-  else {
+  const oQue = ritmo.quadro(ms, nivel < NITIDEZ.length - 1, !aula.treinou);
+  if (oQue === "segue") return;
+  if (oQue === "menos-nitidez") nivel++;
+  else if (em3D) {
     em3D = false;
     palco = new Plano((tela = telaNova()));
     palco.vestir(noite());
     aula.trocarPalco(palco);
     jogo?.trocarPalco(palco);
     if (!jogando) aula.ir(aula.atual);
-  }
+    document.documentElement.dataset.pronto = "plano";
+  } else (palco as Plano).simples = true;
   medir();
 }
 
@@ -162,6 +178,7 @@ function ligarLaco(): void {
   if (deve && !correndo) {
     correndo = true;
     antes = 0;
+    ritmo.recomecar();
     requestAnimationFrame(quadro);
   } else if (!deve) {
     correndo = false;
@@ -201,6 +218,7 @@ area.addEventListener("pointerdown", (e) => {
   area.setPointerCapture(dedo);
   const r = caixa();
   jogo.usar("ponteiro");
+  jogo.tocou();
   jogo.lado = e.clientX - r.left >= palco.naTela(0, 0, 1).x ? 1 : -1;
   pontos = [];
   rastro.pegar(e.clientX - r.left, e.clientY - r.top);
@@ -213,12 +231,14 @@ const largar = (e: PointerEvent, vale: boolean) => {
   if (e.pointerId !== dedo) return;
   dedo = -1;
   rastro.largar();
+  // o sistema tomou o gesto: foi uma borda da tela, uma notificação ou outro dedo
+  if (!vale) return jogo?.falhou("fora");
   // o dedo que parou antes de sair da tela conta a parada: o último ponto é a hora de soltar
-  if (vale) {
-    const u = pontos.at(-1)!;
-    if (e.timeStamp - u.t > 40) pontos.push({ ...u, t: e.timeStamp });
-    jogo?.gesto(pontos, "ponteiro");
-  }
+  const u = pontos.at(-1)!;
+  if (e.timeStamp - u.t > 40) pontos.push({ ...u, t: e.timeStamp });
+  const r = caixa();
+  const fora = e.clientX <= r.left + 2 || e.clientX >= r.right - 2 || e.clientY <= r.top + 2;
+  jogo?.gesto(pontos, "ponteiro", undefined, fora);
 };
 area.addEventListener("pointerup", (e) => largar(e, true));
 area.addEventListener("pointercancel", (e) => largar(e, false));
@@ -236,6 +256,7 @@ function encenar(dt: number): void {
   const r = caixa();
   const lado = Math.min(r.width, r.height);
   if (!pontos.length) {
+    jogo!.tocou();
     rastro.pegar(cena[0]!.x * lado, -cena[0]!.y * lado);
     jogo!.lado = cena[0]!.x * lado >= r.width / 2 ? 1 : -1;
   }
@@ -274,6 +295,14 @@ pega("desligar").addEventListener("click", () => {
 pega("jogar").addEventListener("click", () => void jogar());
 pega("jogar-2").addEventListener("click", () => void jogar());
 pega("voltar").addEventListener("click", voltar);
+pega("copiar").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(placarEmTexto(jogo!));
+    painel.copiou(true);
+  } catch {
+    painel.copiou(false);
+  }
+});
 pega("de-novo").addEventListener("click", () => {
   if (jogo!.subiu) {
     jogo!.nivel++;
@@ -291,6 +320,7 @@ pega("tocar").addEventListener("click", () => {
   painel.tocando(aula.tocando);
 });
 pega<HTMLInputElement>("linha").addEventListener("input", (e) => {
+  aula.comCalma = true;
   aula.ir(Number((e.target as HTMLInputElement).value));
   pega<HTMLInputElement>("linha").value = String(aula.atual);
   if (quieto.matches) passo(0);
@@ -314,11 +344,14 @@ pega("tema").addEventListener("click", () => {
 
 rotular();
 if (pedido.has("cartaz")) palcoHtml.classList.add("so-cartaz");
-pega("tocar").hidden = quieto.matches;
+pega("tocar").hidden = painel.parado = quieto.matches;
 
 /** Anda o relógio de quem filma, e junto com ele as animações do CSS. */
 function avancar(ms: number): void {
-  if (!jogando) aula.garantir(Math.min(aula.atual + 1, PASSOS.length - 1));
+  if (!jogando) {
+    const doFilme = PASSOS.findIndex((p, i) => i > aula.atual && p.filme > 0);
+    aula.garantir(aula.comCalma || doFilme < 0 ? Math.min(aula.atual + 1, PASSOS.length - 1) : doFilme);
+  }
   for (let falta = ms; falta > 0; falta -= 40) passo(Math.min(falta, 40) / 1000);
   for (const a of document.getAnimations()) {
     a.pause();
@@ -329,6 +362,7 @@ function avancar(ms: number): void {
 }
 
 if (filme) {
+  const { gestoCerto } = await import("./ensaio.ts");
   aula.garantir(0);
   aula.ir(0);
   medir();
@@ -341,8 +375,16 @@ if (filme) {
         aula.ir(i, quando);
         aula.reenquadrar();
       },
+      /** a posição de uma leva na linha do tempo; sem número, a prova que fecha a lição */
+      onde: (licao: Licao, numero?: number) => PASSOS.findIndex((p) => p.licao === licao && (numero ? p.numero === numero && !p.prova : p.prova)),
       jogar,
       voltar,
+      /** pula para a rodada `n`, de 1 a 5; nas duas últimas tem alguém marcando */
+      rodada: (n: number) => jogo!.pular(n - 1),
+      /** a pessoa lança, com um gesto já ensaiado que chega em quem recebe */
+      lancar() {
+        this.gesto(gestoCerto(jogo!, palco));
+      },
       nivel: (n: number) => void (jogo!.nivel = n),
       /** pontos com x e y de 0 a 1 do lado menor da área (y negativo desce) e t em ms */
       gesto(ps: Ponto[]) {
@@ -372,7 +414,7 @@ const espia = new IntersectionObserver(
   ([e]) => {
     if (!e!.isIntersecting) return;
     espia.disconnect();
-    void import("./dentro.ts").then((m) => m.desenhar());
+    void import("./dentro.ts").then((m) => (redesenhar = m.desenhar(aula)));
   },
   { rootMargin: "900px" },
 );

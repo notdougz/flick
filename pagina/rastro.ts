@@ -1,10 +1,16 @@
 /** O que se desenha por cima da cena no jogo: a fita que segue a mão, de onde sai cada disco e a mira do teclado. */
+import type { Cenario } from "../src/campo.ts";
 import type { Jogo } from "./jogo.ts";
+import { diz } from "./lingua.ts";
 import type { Palco } from "./palco.ts";
 import { CORES, LISTRAS } from "./tema.ts";
 
 const MAXIMO = 400;
 const SOME = 0.7;
+/** o exemplo do gesto, em segundos: até quando a mão só segura, quando solta, quando o disco chega e quando recomeça */
+const [SEGURA, SOLTA, CHEGA, EXEMPLO] = [0.45, 1.15, 2, 2.8];
+/** em que parte do caminho a mão solta o disco */
+const SOLTOU = 0.55;
 
 export class Rastro {
   private readonly g: CanvasRenderingContext2D;
@@ -16,6 +22,7 @@ export class Rastro {
   private largura = 1;
   private altura = 1;
   private nitidez = 1;
+  private exemploDesde = -1;
   segurando = false;
 
   constructor(tela: HTMLCanvasElement) {
@@ -110,13 +117,13 @@ export class Rastro {
     }
   }
 
-  /** Onde pôr o dedo para cada mão e, enquanto é novidade, o caminho do gesto. */
+  /** Onde pôr o dedo para cada mão e, enquanto é novidade, um lançamento de exemplo. */
   private ensinar(tempo: number, jogo: Jogo, palco: Palco, parado: boolean): void {
     const { g } = this;
-    const c = jogo.campoDeAgora();
     const raio = Math.max(Math.min(this.largura, this.altura) * 0.036, 18);
     g.font = "600 15px Rubik, sans-serif";
     g.textAlign = "center";
+    g.textBaseline = "alphabetic";
     g.fillStyle = CORES.CREME;
     g.strokeStyle = CORES.CREME;
     g.lineWidth = 2.5;
@@ -124,35 +131,134 @@ export class Rastro {
     for (const s of [-1, 1]) {
       const p = palco.naTela(s * 1.25, 0, 0.9);
       const x = p.x + s * raio;
-      const y = p.y;
       g.beginPath();
-      g.arc(x, y, raio + (parado ? 0 : Math.sin(tempo * 4) * 1.5), 0, 7);
+      g.arc(x, p.y, raio + (parado ? 0 : Math.sin(tempo * 4) * 1.5), 0, 7);
       g.stroke();
-      g.fillText(s > 0 ? "flick" : "backhand", x, y + raio + 20);
+      g.fillText(s > 0 ? "flick" : "backhand", x, p.y + raio + 20);
     }
     g.setLineDash([]);
-    if (!jogo.aquecendo && !(jogo.rodada === 3 && c.marcador)) return;
+    if (!jogo.ensina) {
+      this.exemploDesde = -1;
+      return;
+    }
+    if (this.exemploDesde < 0) this.exemploDesde = tempo;
+    this.exemplo(parado ? SOLTA : (tempo - this.exemploDesde) % EXEMPLO, jogo.campoDeAgora(), palco, raio, parado);
+  }
+
+  /**
+   * O gesto inteiro, em laço: a mão segura o disco, arrasta, solta ainda em movimento, e o disco segue até
+   * a pessoa. Com movimento reduzido fica parado no instante da soltura, que já conta tudo.
+   */
+  private exemplo(t: number, c: Cenario, palco: Palco, raio: number, parado: boolean): void {
+    const { g } = this;
     // sai pelo lado que o marcador deixa livre e termina na pessoa
     const lado = c.marcador && Math.atan2(c.mx, c.my) > Math.atan2(c.x, c.y) ? -1 : 1;
     const a = palco.naTela(lado * 1.25, 0, 0.9);
-    const ax = a.x + lado * raio;
-    const ay = a.y;
+    const [ax, ay] = [a.x + lado * raio, a.y];
     const b = palco.naTela(c.x, c.y, c.z);
     const abre = c.marcador ? lado * Math.min(this.largura * 0.2, 190) : 0;
-    const mx = (ax + b.x) / 2 + abre;
-    const my = (ay + b.y) / 2;
-    const u = parado ? 0.7 : Math.min(((tempo * 0.75) % 1.35) / 1, 1);
-    const f = u * u * (3 - 2 * u);
-    g.lineWidth = 4;
-    g.setLineDash([2, 11]);
-    g.lineCap = "round";
+    const [mx, my] = [(ax + b.x) / 2 + abre, (ay + b.y) / 2];
+    const em = (f: number): [number, number] => {
+      const q = 1 - f;
+      return [q * q * ax + 2 * q * f * mx + f * f * b.x, q * q * ay + 2 * q * f * my + f * f * b.y];
+    };
+    // o caminho todo, largo e claro, com a ponta de flecha onde o disco chega
+    const [px, py] = em(0.93);
+    const rumo = Math.atan2(b.y - py, b.x - px);
+    g.lineCap = g.lineJoin = "round";
+    g.strokeStyle = "rgba(249, 238, 214, 0.5)";
+    g.lineWidth = raio * 0.42;
     g.beginPath();
     g.moveTo(ax, ay);
     g.quadraticCurveTo(mx, my, b.x, b.y);
+    for (const s of [2.5, -2.5]) {
+      g.moveTo(b.x, b.y);
+      g.lineTo(b.x + Math.cos(rumo + s) * raio * 0.85, b.y + Math.sin(rumo + s) * raio * 0.85);
+    }
     g.stroke();
-    g.setLineDash([]);
-    const q = 1 - f;
-    this.disco(q * q * ax + 2 * q * f * mx + f * f * b.x, q * q * ay + 2 * q * f * my + f * f * b.y, raio * (1 - f * 0.55));
+
+    // a mão embala: devagar no começo e no máximo ao soltar. O disco segue sem ela
+    const puxa = Math.min(Math.max((t - SEGURA) / (SOLTA - SEGURA), 0), 1);
+    const ate = SOLTOU * puxa * puxa;
+    const voa = Math.min(Math.max((t - SOLTA) / (CHEGA - SOLTA), 0), 1);
+    const some = Math.min(Math.max((EXEMPLO - t) / 0.3, 0), 1);
+    g.globalAlpha = some;
+    const fim = ate + (0.985 - SOLTOU) * voa;
+    const grosso = raio * 0.21;
+    LISTRAS[0]!.forEach((cor, k) => {
+      g.strokeStyle = cor;
+      for (let i = 1; i <= 24; i++) {
+        const de = em((fim * (i - 1)) / 24);
+        const para = em((fim * i) / 24);
+        const l = Math.hypot(para[0] - de[0], para[1] - de[1]);
+        if (l < 0.4) continue;
+        // longe da mão a fita encolhe com a distância, como a do disco de verdade
+        const w = grosso * (1 - ((fim * i) / 24) * 0.6);
+        const [nx, ny] = [(-(para[1] - de[1]) / l) * (k - 2) * w, ((para[0] - de[0]) / l) * (k - 2) * w];
+        g.lineWidth = w * 1.12;
+        g.lineCap = "butt";
+        g.beginPath();
+        g.moveTo(de[0] + nx - (para[0] - de[0]) * 0.2, de[1] + ny - (para[1] - de[1]) * 0.2);
+        g.lineTo(para[0] + nx, para[1] + ny);
+        g.stroke();
+      }
+    });
+    const [dx, dy] = em(fim);
+    this.disco(dx, dy, raio * (1.05 - fim * 0.6));
+
+    // solta, a mão ainda anda um pouco e some: é o que diz que ela não para
+    const depois = Math.min(Math.max((t - SOLTA) / 0.35, 0), 1);
+    const [hx, hy] = em(ate + depois * 0.1);
+    g.globalAlpha = some * (parado ? 1 : 1 - depois) * Math.min(t / 0.15 + 0.2, 1);
+    this.mao(hx, hy, raio * (t < SEGURA ? 1.25 - 0.25 * Math.min(t / 0.3, 1) : 1));
+
+    const palavra = parado || (t > SOLTA - 0.12 && t < CHEGA) ? diz("solta em movimento", "let go while moving") : t < SEGURA + 0.2 ? diz("segura aqui", "hold here") : "";
+    if (palavra) {
+      const [tx, ty] = em(t < SEGURA + 0.2 ? 0 : SOLTOU);
+      g.globalAlpha = some;
+      g.font = "700 17px Rubik, sans-serif";
+      const larga = g.measureText(palavra).width;
+      // do lado de fora do caminho, sem sair da tela
+      const x = Math.min(Math.max(tx + lado * (raio * 1.9 + larga / 2), larga / 2 + 12), this.largura - larga / 2 - 12);
+      g.strokeStyle = CORES.VINHO;
+      g.lineWidth = 5;
+      g.lineJoin = "round";
+      g.strokeText(palavra, x, ty + 6);
+      g.fillStyle = CORES.CREME;
+      g.fillText(palavra, x, ty + 6);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** Uma mão de cartaz apontando: a ponta do dedo fica em (x, y). */
+  private mao(x: number, y: number, raio: number): void {
+    const { g } = this;
+    const u = raio / 10;
+    g.save();
+    g.translate(x, y);
+    g.rotate(-0.22);
+    g.scale(u, u);
+    g.beginPath();
+    g.moveTo(-3, 1);
+    g.arc(0, 1, 3, Math.PI, 0);
+    g.lineTo(3, 11);
+    g.lineTo(13, 13.5);
+    g.quadraticCurveTo(16, 14.5, 15.6, 18);
+    g.lineTo(14, 27);
+    g.quadraticCurveTo(13.4, 30, 10, 30);
+    g.lineTo(2, 30);
+    g.quadraticCurveTo(-1, 30, -3, 27.4);
+    g.lineTo(-9.5, 19);
+    g.quadraticCurveTo(-10.6, 15.6, -7.4, 15.4);
+    g.lineTo(-3, 18);
+    g.closePath();
+    g.lineJoin = "round";
+    g.lineWidth = 2.6;
+    g.strokeStyle = CORES.VINHO;
+    g.stroke();
+    g.fillStyle = CORES.CREME;
+    g.fill();
+    g.restore();
   }
 
   private mirar(jogo: Jogo, palco: Palco): void {

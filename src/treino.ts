@@ -53,10 +53,11 @@ export class Treino {
   private desde = 0;
   private licao: Licao = "livre";
 
-  /** Com `pesos` e `numero`, continua de uma rede guardada como se tivesse treinado até ali. */
-  constructor(semente: number, { trilhas = false, pesos, numero = 0 }: { trilhas?: boolean; pesos?: ArrayLike<number>; numero?: number } = {}) {
+  /** Com `pesos`, `numero` e `licao`, continua de uma rede guardada como se tivesse treinado até ali. */
+  constructor(semente: number, { trilhas = false, pesos, numero = 0, licao = "livre" }: { trilhas?: boolean; pesos?: ArrayLike<number>; numero?: number; licao?: Licao } = {}) {
     this.sorte = new Sorte(semente);
     this.numero = numero;
+    this.licao = licao;
     this.campo = new Campo(DISCOS_POR_LEVA, trilhas);
     if (pesos) this.pesos.set(pesos);
     // a camada de dentro não pode começar em zero, senão nenhum acerto chega nela

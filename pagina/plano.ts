@@ -122,8 +122,9 @@ export class Plano implements Palco {
       this.bola(a.x, a.y, 2.5, CORES.CREME);
     }
     this.gente.forEach((p, i) => {
+      if (!p.tamanho) return;
       const l = this.naTela(p.x, p.y);
-      const t = Math.max(e * 0.62, 6);
+      const t = Math.max(e * 0.8, 9);
       g.save();
       g.translate(l.x, l.y);
       g.rotate(p.olha - this.giro);

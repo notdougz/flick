@@ -14,7 +14,7 @@ import { Sorte } from "./sorte.ts";
 import { DISCOS_POR_LEVA, Treino } from "./treino.ts";
 
 export type Pedido =
-  | { tipo: "comecar"; semente: number; pesos?: number[]; numero?: number }
+  | { tipo: "comecar"; semente: number; pesos?: number[]; numero?: number; licao?: Licao }
   | { tipo: "prova"; licao: Licao; semente: number }
   | { tipo: "leva"; licao: Licao; escondidas?: number };
 
@@ -38,7 +38,7 @@ let treino: Treino | undefined;
 /** O que o trabalhador faz com cada pedido. Separado da mensagem para dar para testar. */
 export function atender(pedido: Pedido): LevaPronta | undefined {
   if (pedido.tipo === "comecar") {
-    treino = new Treino(pedido.semente, { trilhas: true, ...(pedido.pesos && { pesos: pedido.pesos }), ...(pedido.numero && { numero: pedido.numero }) });
+    treino = new Treino(pedido.semente, { trilhas: true, ...(pedido.pesos && { pesos: pedido.pesos }), ...(pedido.numero && { numero: pedido.numero }), ...(pedido.licao && { licao: pedido.licao }) });
     return undefined;
   }
   treino ??= new Treino(1, { trilhas: true });

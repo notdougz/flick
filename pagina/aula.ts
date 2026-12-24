@@ -146,10 +146,10 @@ export class Aula {
     for (let i = 0; i < PASSOS.length; i++) {
       const p = PASSOS[i]!;
       if (i === 10 && (performance.now() - comeco) / 10 > LENTO) redes = (await import("../dados/redes.json")).default as unknown as typeof redes;
-      if (redes && !p.prova) {
-        // a mais perto desta leva, já treinada, e ela segue dali
+      if (redes) {
+        // a mais perto desta leva, já treinada: ela lança do jeito que aquela leva lançaria
         const perto = [...redes[p.licao]].sort((a, b) => Math.abs(a.leva - p.numero) - Math.abs(b.leva - p.numero))[0]!;
-        void this.pedir({ tipo: "comecar", semente: SEMENTE + i, pesos: perto.pesos, numero: p.licao === "livre" ? perto.leva : perto.leva + 40 });
+        void this.pedir({ tipo: "comecar", semente: SEMENTE + i, pesos: perto.pesos, numero: perto.leva, licao: p.licao });
       }
       const l = await this.pedir(redes && !p.prova ? { tipo: "leva", licao: p.licao } : this.pedidoDe(i));
       if (l) this.anotar(i, l);

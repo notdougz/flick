@@ -87,3 +87,11 @@ test("o trabalhador devolve cópias, com as trilhas começando na mão de quem l
     assert.ok(a.pontos[i]! > 5 && a.pontos[i]! <= PONTOS_POR_TRILHA);
   }
 });
+
+test("quem continua de uma rede guardada com marcador não desaprende na primeira leva", () => {
+  for (const guardada of redes.marcada.slice(-3)) {
+    const t = new Treino(5, { pesos: guardada.pesos, numero: guardada.leva, licao: "marcada" });
+    t.leva("marcada");
+    assert.ok(medirRede(t.pesos, "marcada").dentro > 0.55, `leva ${guardada.leva}`);
+  }
+});

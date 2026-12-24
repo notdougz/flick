@@ -4,6 +4,7 @@
  */
 import { Campo, PONTOS_POR_TRILHA, SEGUNDOS_POR_PONTO, sortear, type Cenario } from "../src/campo.ts";
 import type { Lancamento } from "../src/disco.ts";
+import { braco, lerGesto, maoPara, type Ponto, type Resultado } from "../src/gesto.ts";
 import { LIMITES } from "../src/rede.ts";
 import { Sorte } from "../src/sorte.ts";
 
@@ -70,7 +71,67 @@ export function rodadas(semente: number): Cenario[] {
   return sai;
 }
 
-export type Motivo = "marcador" | "devagar" | "forte" | "esquerda" | "direita" | "inclinou" | "faltou-curva" | "vento";
+/** O disco do aquecimento: perto, quase de frente e sem marcador. */
+export function aquecimento(semente: number): Cenario {
+  const sorte = new Sorte(semente);
+  const a = sorte.entre(-10, 10) * GRAU;
+  return { x: 17 * Math.sin(a), y: 17 * Math.cos(a), z: 1.3, ventoX: sorte.entre(-1, 1), ventoY: sorte.entre(-1, 1), marcador: false, mx: 0, my: 2.6 };
+}
+
+/** Que velocidade de mão chega bem neste campo, mirando reto: o meio das forças que dão certo. */
+export function maoBoa(c: Cenario, lado: 1 | -1): number {
+  const forcas = Array.from({ length: 33 }, (_, i) => 7.5 + i * 0.5);
+  const campo = new Campo(forcas.length, true);
+  forcas.forEach((f, i) => campo.lancar(i, braco(f, Math.atan2(c.x, c.y), 0, lado), c));
+  campo.voar();
+  const boas = forcas.filter((_, i) => quemPega(campo, i, c).pegou);
+  return maoPara(boas[Math.floor(boas.length / 2)] ?? 12);
+}
+
+/** o arco que a mão desenhou: para onde vai de ponta a ponta, e quanto a barriga dele sai da reta */
+function arco(ps: Ponto[]): { rumo: number; barriga: number } {
+  const fim = ps.at(-1)!;
+  // o preparo desce antes de subir: o arco começa no ponto mais baixo do último segundo
+  let i = ps.length - 1;
+  for (let k = i; k >= 0 && fim.t - ps[k]!.t < 900; k--) if (ps[k]!.y <= ps[i]!.y) i = k;
+  const de = ps[i]!;
+  const dx = fim.x - de.x;
+  const dy = fim.y - de.y;
+  const longe = Math.hypot(dx, dy) || 1;
+  let barriga = 0;
+  for (let k = i; k < ps.length; k++) {
+    const fora = ((ps[k]!.x - de.x) * dy - (ps[k]!.y - de.y) * dx) / longe;
+    if (Math.abs(fora) > Math.abs(barriga)) barriga = fora;
+  }
+  return { rumo: Math.atan2(dx, dy), barriga: barriga / longe };
+}
+
+/** o disco sai até tanto para fora da reta, e inclina este tanto a mais para voltar */
+const ABRE = 21 * GRAU;
+const VOLTA = 1.4;
+
+/**
+ * Do gesto na tela para o lançamento. É só leitura da mão: daí para a frente quem manda é a física.
+ *
+ * `ritmo` é o quanto esta pessoa é mais rápida ou mais lenta que a tabela; sai do disco de aquecimento.
+ * `achata` desfaz a perspectiva: quem arrasta em direção à pessoa na tela lança em direção a ela no campo.
+ *
+ * Arco desenhado é o caminho que a pessoa quer: o disco sai para o lado da barriga, inclinado para
+ * voltar. A abertura e a inclinação que dão a volta no marcador saíram de uma busca com 100 campos.
+ */
+export function doGesto(pontos: Ponto[], lado: 1 | -1, ritmo: number, achata: number): Resultado {
+  const r = lerGesto(pontos.map(({ x, y, t }) => ({ x: x / ritmo, y: y / ritmo, t })), lado);
+  if (!r.ok) return r;
+  const { rumo, barriga } = arco(pontos);
+  const k = preso((Math.abs(barriga) - 0.04) / 0.08, [0, 1]);
+  const l = r.lancamento;
+  const reto = l.direcao * (1 - k) + rumo * k;
+  const abre = k * ABRE * Math.tanh(barriga / 0.13);
+  const inclina = (l.inclinacao - lado * 3 * GRAU) * (1 - k) - VOLTA * abre;
+  return { ...r, lancamento: braco(l.forca, Math.atan(Math.tan(preso(reto, [-80 * GRAU, 80 * GRAU])) * achata) + abre, inclina, lado) };
+}
+
+export type Motivo = "devagar" | "forte" | "esquerda" | "direita" | "inclinou" | "faltou-curva" | "vento";
 
 const preso = (v: number, [de, ate]: readonly [number, number]) => Math.min(Math.max(v, de), ate);
 

@@ -3,27 +3,13 @@ import { test } from "node:test";
 import { aquecimento, doGesto, maoBoa, porQueErrou, quemPega, rodadas } from "../pagina/regra.ts";
 import { Campo } from "../src/campo.ts";
 import type { Ponto } from "../src/gesto.ts";
+import { ADVERSARIAS } from "../src/licoes.ts";
 import { Sorte } from "../src/sorte.ts";
+import { ACHATA, naTela, novato, risco } from "../avaliacao/novato.ts";
+import { daRede } from "../avaliacao/partidas.ts";
+import redes from "../dados/redes.json" with { type: "json" };
 
 const GRAU = Math.PI / 180;
-const ACHATA = 0.4;
-/** o quanto a perspectiva abre os ângulos na tela */
-const naTela = (a: number) => Math.atan(Math.tan(a) / ACHATA);
-
-/** Um arco na tela, de 0,5 de comprimento, que termina na velocidade pedida. `barriga` é a sobra para o lado. */
-function risco(rumo: number, v: number, barriga = 0, sorte?: Sorte): Ponto[] {
-  const ps: Ponto[] = [];
-  let u = 0;
-  for (let t = 0; u < 1; t += 14) {
-    const longe = 0.5 * u;
-    const lado = 0.5 * barriga * 4 * u * (1 - u);
-    const treme = () => (sorte ? 0.0012 * sorte.normal() : 0);
-    ps.push({ x: longe * Math.sin(rumo) + lado * Math.cos(rumo) + treme(), y: longe * Math.cos(rumo) - lado * Math.sin(rumo) + treme(), t });
-    u += (v * (0.5 + 0.5 * u) * 0.014) / 0.5;
-  }
-  return ps;
-}
-
 const campo = new Campo(1, true);
 function jogar(ps: Ponto[], lado: 1 | -1, c: ReturnType<typeof aquecimento>, ritmo = 1) {
   const g = doGesto(ps, lado, ritmo, ACHATA);
@@ -60,26 +46,31 @@ test("o arco desenhado por fora dá a volta no marcador, e o risco reto bate nel
   assert.ok(reto < total * 0.4, `reto: ${reto} de ${total}`);
 });
 
-test("quem nunca jogou, com a mão tremendo, acerta perto de dois em cinco", () => {
+const media = (jogos: boolean[][]) => jogos.flat().filter(Boolean).length / jogos.length;
+const JOGOS = 200;
+
+test("quem nunca jogou, com a mão tremendo, acerta perto de três em cinco", () => {
   const s = new Sorte(4);
-  let pegou = 0;
-  const jogos = 150;
-  for (let j = 1; j <= jogos; j++) {
-    const natural = 2 * Math.exp(0.5 * s.normal());
-    const c0 = aquecimento(j);
-    const g0 = doGesto(risco(naTela(Math.atan2(c0.x, c0.y)), natural, 0, s), 1, 1, ACHATA);
-    const ritmo = g0.ok ? Math.min(Math.max(g0.mao / maoBoa(c0, 1), 0.45), 2.6) : 0.45;
-    for (const c of rodadas(j)) {
-      const rumo = Math.atan2(c.x, c.y);
-      const lado = c.marcador && Math.atan2(c.mx, c.my) >= rumo ? -1 : 1;
-      const v = natural * (Math.hypot(c.x, c.y) / 17) ** 0.8 * Math.exp(0.3 * s.normal());
-      const barriga = c.marcador ? lado * 0.25 * Math.exp(0.35 * s.normal()) : 0.03 * s.normal();
-      const ps = risco(naTela(rumo) + 11 * GRAU * s.normal(), v, barriga, s);
-      if (doGesto(ps, lado, ritmo, ACHATA).ok && jogar(ps, lado, c, ritmo).pegou) pegou++;
-    }
-  }
-  const media = pegou / jogos;
-  assert.ok(media > 1.6 && media < 3.2, `${media.toFixed(2)} de 5`);
+  const m = media(Array.from({ length: JOGOS }, (_, j) => novato(s)(j + 1)));
+  assert.ok(m > 2.5 && m < 3.6, `${m.toFixed(2)} de 5`);
+});
+
+test("a adversária de estreia ganha e perde de um iniciante, e a última quase não erra", () => {
+  const rede = (leva: number) => redes.marcada.find((r) => r.leva === leva)!.pesos;
+  const s = new Sorte(4);
+  const saldo = Array.from({ length: JOGOS }, (_, j) => {
+    const eu = novato(s, j % 2 ? 1 : 0.5)(j + 1);
+    return eu.filter(Boolean).length;
+  });
+  const estreia = daRede(rede(ADVERSARIAS[0]), JOGOS);
+  const parte = (quem: (d: number) => boolean) => saldo.filter((eu, j) => quem(eu - estreia[j]!.filter(Boolean).length)).length / JOGOS;
+  const [ganha, perde] = [parte((d) => d > 0), parte((d) => d < 0)];
+  assert.ok(ganha > 0.25 && ganha < 0.5 && perde > 0.25 && perde < 0.5, `a pessoa ganha ${ganha} e perde ${perde}`);
+  // nas duas rodadas com marcador ela já dá a volta às vezes, mas não sempre
+  const volta = media(estreia.map((j) => j.slice(3))) / 2;
+  assert.ok(volta > 0.4 && volta < 0.8, `dá a volta em ${volta}`);
+  assert.ok(media(daRede(rede(ADVERSARIAS[1]), JOGOS)) > media(estreia) + 0.5);
+  assert.ok(media(daRede(rede(ADVERSARIAS[2]), JOGOS)) > 4.6);
 });
 
 test("a dica diz a verdade: fraco é fraco, torto é torto", () => {

@@ -13,6 +13,7 @@
     "build": "node scripts/mao.ts && vite build",
     "previa": "vite preview",
     "test": "node --test \"testes/*.test.ts\"",
+    "teste-pagina": "npm run build && node --test \"testes/pagina/*.test.ts\"",
     "tipos": "tsc && tsc -p pagina",
     "metodos": "node avaliacao/metodos.ts > dados/metodos.json",
     "treinar": "node avaliacao/treinar.ts",

@@ -83,10 +83,11 @@ async function jogar(semente = filme ? 11 : Math.floor(Math.random() * 1e6) + 1)
     jogo = new Jogo(palco, [da(redes.livre, 8), da(redes.marcada, 40), da(redes.marcada, 1200)]);
     jogo.aoMudar = () => painel.jogo(jogo!, camera.estado);
   }
+  // o campo vem antes de tudo: com o relógio parado, `medir` desenha na hora
+  jogo.comecar(semente, quieto.matches);
   jogando = true;
   painel.modo(true);
   medir();
-  jogo.comecar(semente, quieto.matches);
   jogo.reenquadrar();
   if (!filme) area.focus({ preventScroll: true });
   ligarLaco();

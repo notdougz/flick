@@ -50,7 +50,7 @@ void main() {
   int k = int(min(x, 4.999));
   vec3 cor = aneis[k];
   if (k < 4) cor = mix(cor, aneis[k + 1], smoothstep(1. - f * 5., 1., fract(x)));
-  gl_FragColor = vec4(cor, 1.);
+  gl_FragColor = vec4(cor, 1. - smoothstep(1. - f * 1.5, 1., r));
 }`;
 
 const FITINHA = /* glsl */ `
@@ -101,6 +101,7 @@ export class Cena implements Palco {
   private readonly olhando = { de: new THREE.Vector3(0, 9, 13), para: new THREE.Vector3(0, 0, -19), lente: 36 };
   private readonly alvo = { de: new THREE.Vector3(0, 9, 13), para: new THREE.Vector3(0, 0, -19), lente: 36 };
   private readonly m = new THREE.Matrix4();
+  private readonly ponto = new THREE.Vector3();
   private readonly cor = new THREE.Color();
   private noite = false;
   largura = 1;
@@ -126,6 +127,7 @@ export class Cena implements Palco {
         vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
         fragmentShader: SOL_COR,
         uniforms: { aneis: { value: DIA.sol.map(vetor) } },
+        transparent: true,
         depthWrite: false,
       }),
     );
@@ -137,7 +139,7 @@ export class Cena implements Palco {
       s.moveTo(-330, -30);
       for (let x = -330; x <= 330; x += 10) s.lineTo(x, k ? 9 + 6 * Math.sin(x / 47 + 1) + 3 * Math.sin(x / 19) : 4.5 + 3 * Math.sin(x / 31 + 4) + 1.4 * Math.sin(x / 11));
       s.lineTo(330, -30);
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ depthWrite: false }));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial());
       m.position.z = k ? -205 : -195;
       m.renderOrder = k ? -2 : -1;
       this.mundo.add(m);
@@ -241,7 +243,7 @@ export class Cena implements Palco {
   private pendurar(): void {
     const emPe = this.largura < this.altura;
     if (this.noite) this.sol.position.set(emPe ? 26 : 62, emPe ? 47 : 52, -215);
-    else this.sol.position.set(emPe ? 25 : 34, emPe ? 12 : 9, -215);
+    else this.sol.position.set(34, emPe ? 0 : 9, -215);
     this.sol.scale.setScalar(this.noite ? (emPe ? 40 : 54) : emPe ? 88 : 124);
   }
 
@@ -281,7 +283,7 @@ export class Cena implements Palco {
 
   /** Onde fica na tela um ponto do campo, em pixels. */
   naTela(x: number, y: number, z: number): { x: number; y: number } {
-    const p = new THREE.Vector3(x, z, -y).project(this.camera);
+    const p = this.ponto.set(x, z, -y).project(this.camera);
     return { x: ((p.x + 1) / 2) * this.largura, y: ((1 - p.y) / 2) * this.altura };
   }
 

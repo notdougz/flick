@@ -9,6 +9,15 @@ export interface Olhar {
   lente: number;
 }
 
+/**
+ * Câmera com o horizonte sempre na mesma altura da tela (0 é o topo), para o título ficar no céu.
+ * `para` só diz a direção no chão.
+ */
+export function nivelar(de: [number, number, number], para: [number, number], lente: number, horizonte: number): Olhar {
+  const longe = Math.hypot(para[0] - de[0], para[1] - de[2]);
+  return { de, para: [para[0], de[1] - longe * (1 - 2 * horizonte) * Math.tan((lente * Math.PI) / 360), para[1]], lente };
+}
+
 export interface Lugar {
   x: number;
   y: number;

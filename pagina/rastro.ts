@@ -3,7 +3,7 @@ import type { Cenario } from "../src/campo.ts";
 import type { Tentativa } from "./historia.ts";
 import type { Junta } from "../src/mao.ts";
 import type { Jogo } from "./jogo.ts";
-import { diz, numero } from "./lingua.ts";
+import { diz } from "./lingua.ts";
 import type { Palco } from "./palco.ts";
 import { maoCheia } from "./pose.ts";
 import { CORES, LISTRAS } from "./tema.ts";
@@ -83,15 +83,13 @@ export class Rastro {
     g.setTransform(this.nitidez, 0, 0, this.nitidez, 0, 0);
   }
 
-  /** Por onde passaram as tentativas de antes: um pontilhado apagado, com um xis e o número onde o disco caiu. */
+  /** Por onde passaram as tentativas de antes: um pontilhado apagado, com um xis onde o disco caiu. */
   passadas(tentativas: readonly Tentativa[], palco: Palco): void {
     this.folhaLimpa();
     const { g } = this;
     const raio = Math.max(Math.min(this.largura, this.altura) * 0.012, 5);
     g.strokeStyle = g.fillStyle = CORES.CREME;
     g.lineCap = "round";
-    g.textAlign = "center";
-    g.font = `700 ${Math.max(raio * 2.4, 14)}px Rubik, sans-serif`;
     tentativas.forEach((t, i) => {
       g.globalAlpha = i === tentativas.length - 1 ? 0.75 : 0.5;
       g.lineWidth = raio * 0.55;
@@ -113,7 +111,6 @@ export class Rastro {
       g.moveTo(x + raio, y - raio * 0.7);
       g.lineTo(x - raio, y + raio * 0.7);
       g.stroke();
-      g.fillText(numero(t.numero), Math.min(Math.max(x, 24), this.largura - 24), y + raio * 4);
     });
     g.globalAlpha = 1;
     // o pontilhado fica atrás de quem lança

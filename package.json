@@ -10,7 +10,10 @@
   },
   "scripts": {
     "test": "node --test \"testes/*.test.ts\"",
-    "tipos": "tsc"
+    "tipos": "tsc",
+    "metodos": "node avaliacao/metodos.ts > dados/metodos.json",
+    "treinar": "node avaliacao/treinar.ts",
+    "numeros": "node avaliacao/numeros.ts > dados/numeros.json"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

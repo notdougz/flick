@@ -15,7 +15,7 @@ export interface Ponto {
   t: number;
 }
 
-export type Resultado = { ok: true; lancamento: Lancamento } | { ok: false; motivo: "curto" | "devagar" | "para-tras" };
+export type Resultado = { ok: true; lancamento: Lancamento; /** velocidade da mão ao soltar */ mao: number } | { ok: false; motivo: "curto" | "devagar" | "para-tras" };
 
 const GRAU = Math.PI / 180;
 /** só o fim do gesto conta: o que veio antes era preparo */
@@ -27,6 +27,10 @@ const MAO_LENTA = 0.7;
 const MAO_RAPIDA = 7;
 
 const preso = (v: number, de: number, ate: number) => Math.min(Math.max(v, de), ate);
+
+/** O caminho de volta: que velocidade de mão daria esta força. Serve para achar o ritmo de cada pessoa. */
+export const maoPara = (forca: number): number =>
+  MAO_LENTA * (MAO_RAPIDA / MAO_LENTA) ** ((forca - LIMITES.forca[0]) / (LIMITES.forca[1] - LIMITES.forca[0]));
 
 /** Velocidade por reta de mínimos quadrados: um ponto tremido não manda no resultado. */
 function velocidade(ps: Ponto[], de: number, ate: number): { vx: number; vy: number } {
@@ -94,21 +98,24 @@ export function lerGesto(pontos: Ponto[], lado: 1 | -1 = 1): Resultado {
   const folga = 6 * GRAU;
   const limpa = Math.sign(curva) * Math.max(Math.abs(curva) - folga, 0);
 
+  return { ok: true, mao: v, lancamento: braco(forca, direcao, limpa * 0.75, lado) };
+}
+
+/** O que o braço completa sozinho: subida, nariz e giro saem da força. */
+export function braco(forca: number, direcao: number, inclinacao: number, lado: 1 | -1): Lancamento {
+  const f = (forca - LIMITES.forca[0]) / (LIMITES.forca[1] - LIMITES.forca[0]);
   return {
-    ok: true,
-    lancamento: {
-      forca,
-      direcao: preso(direcao, ...LIMITES.direcao),
-      // forte sai baixo, fraco precisa subir para não cair logo
-      subida: (15 - 7 * f) * GRAU,
-      // um pouco com a borda de fora baixa, que é o que segura o disco reto
-      inclinacao: preso(limpa * 0.75 + lado * 3 * GRAU, ...LIMITES.inclinacao),
-      nariz: (6 - 3 * f) * GRAU,
-      giro: lado * forca * 4,
-      x: lado * MAO.x,
-      y: MAO.y,
-      z: MAO.z,
-    },
+    forca,
+    direcao: preso(direcao, ...LIMITES.direcao),
+    // forte sai baixo, fraco precisa subir para não cair logo
+    subida: (15 - 7 * f) * GRAU,
+    // um pouco com a borda de fora baixa, que é o que segura o disco reto
+    inclinacao: preso(inclinacao + lado * 3 * GRAU, ...LIMITES.inclinacao),
+    nariz: (6 - 3 * f) * GRAU,
+    giro: lado * forca * 4,
+    x: lado * MAO.x,
+    y: MAO.y,
+    z: MAO.z,
   };
 }
 

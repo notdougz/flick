@@ -26,35 +26,40 @@ const GRAU = Math.PI / 180;
 
 export type Licao = "livre" | "marcada";
 
-/** Sorteia `quantos` campos, espalhados: as distâncias e os lados não se amontoam. */
-export function sortear(sorte: Sorte, quantos: number, licao: Licao, umVentoSo = false): Cenario[] {
+/**
+ * Sorteia `quantos` lugares para quem recebe, espalhados: as distâncias e os lados não se amontoam.
+ * Cada um tem o seu vento, para a rede não decorar o de uma leva. Quem marca é um só para todos.
+ */
+export function sortear(sorte: Sorte, quantos: number, licao: Licao): Cenario[] {
   const lados = Array.from({ length: quantos }, (_, i) => i);
   for (let i = quantos - 1; i > 0; i--) {
     const j = Math.floor(sorte.numero() * (i + 1));
     [lados[i], lados[j]] = [lados[j]!, lados[i]!];
   }
-  const vento = (): [number, number] => {
-    const v = 4 * Math.sqrt(sorte.numero());
-    const a = sorte.entre(0, 2 * Math.PI);
-    return [v * Math.cos(a), v * Math.sin(a)];
-  };
-  const comum = vento();
+  const marca = sorte.entre(-20, 20) * GRAU;
   return lados.map((lado, i) => {
     const d = 10 + 34 * ((i + sorte.numero()) / quantos);
     const a = (-35 + 70 * ((lado + sorte.numero()) / quantos)) * GRAU;
-    const [ventoX, ventoY] = umVentoSo ? comum : vento();
-    const fora = sorte.entre(-0.8, 0.8);
-    const { distancia: m } = MARCADOR;
+    const vento = 4 * Math.sqrt(sorte.numero());
+    const deOnde = sorte.entre(0, 2 * Math.PI);
     return {
       x: d * Math.sin(a),
       y: d * Math.cos(a),
       z: sorte.entre(0.8, 1.8),
-      ventoX,
-      ventoY,
+      ventoX: vento * Math.cos(deOnde),
+      ventoY: vento * Math.sin(deOnde),
       marcador: licao === "marcada",
-      mx: m * Math.sin(a) + fora * Math.cos(a),
-      my: m * Math.cos(a) - fora * Math.sin(a),
+      mx: MARCADOR.distancia * Math.sin(marca),
+      my: MARCADOR.distancia * Math.cos(marca),
     };
+  });
+}
+
+/** Campos independentes, cada um com o seu marcador também: é com eles que se mede. */
+export function prova(sorte: Sorte, quantos: number, licao: Licao): Cenario[] {
+  return sortear(sorte, quantos, licao).map((c) => {
+    const { mx, my } = sortear(sorte, 1, licao)[0]!;
+    return { ...c, mx, my };
   });
 }
 

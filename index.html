@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Flick: 200 discos aprendem a voar</title>
+    <meta name="description" content="Duzentos discos de ultimate frisbee aprendem a voar ao vivo no seu navegador. Depois é a sua vez: lance com o mouse, com o dedo ou com a mão na câmera." />
+    <meta name="theme-color" content="#f4deb0" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://flick.techdoug.com/" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icone-180.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://flick.techdoug.com/" />
+    <meta property="og:site_name" content="Flick" />
+    <meta property="og:title" content="Flick: 200 discos aprendem a voar" />
+    <meta property="og:description" content="Uma rede neural aprende a lançar frisbee na sua frente. Depois você joga contra ela." />
+    <meta property="og:image" content="https://flick.techdoug.com/cartaz.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cartaz do Flick: centenas de discos com caudas listradas saem da mão de um jogador, com um sol listrado ao fundo." />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/antes.js"></script>
+    <link rel="stylesheet" href="/pagina/pagina.css" />
+    <script type="module" src="/pagina/principal.ts"></script>
+  </head>
+  <body>
+    <main>
+      <section class="palco" id="palco" data-modo="aula" data-pt="O campo" data-en="The field">
+        <canvas id="cena" aria-hidden="true"></canvas>
+        <div id="area" class="area" role="application" tabindex="0" hidden
+          data-pt="Área de lançamento. Arraste e solte para lançar. No teclado: setas para os lados miram, setas para cima e para baixo mudam a força, A e D inclinam o disco, F troca de mão e espaço lança."
+          data-en="Throwing area. Drag and release to throw. On the keyboard: left and right arrows aim, up and down arrows change the power, A and D tilt the disc, F switches hands and space throws."></div>
+        <canvas id="gesto" aria-hidden="true"></canvas>
+
+        <div class="cartaz">
+          <h1>Flick</h1>
+          <p>
+            <span lang="pt-BR">200 discos aprendem a voar na sua frente. Depois é a sua vez de lançar.</span>
+            <span lang="en">200 discs learn to fly right in front of you. Then it is your turn to throw.</span>
+          </p>
+        </div>
+        <div class="cantos">
+          <button type="button" id="lingua" data-pt="Mudar para inglês" data-en="Switch to Portuguese"><span lang="pt-BR">EN</span><span lang="en">PT</span></button>
+          <button type="button" id="tema" data-pt="Trocar entre dia e noite" data-en="Switch between day and night">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 5a7 7 0 0 1 0 14z" fill="currentColor" /></svg>
+          </button>
+        </div>
+
+        <p class="carimbo" id="carimbo" aria-hidden="true"></p>
+
+        <figure class="camera" id="camera" hidden>
+          <div class="visor">
+            <video id="video" muted playsinline></video>
+            <canvas id="pontos" width="320" height="240"></canvas>
+          </div>
+          <figcaption>
+            <strong id="camera-diz"></strong>
+            <span lang="pt-BR">A imagem não sai deste aparelho.</span>
+            <span lang="en">The image never leaves this device.</span>
+          </figcaption>
+        </figure>
+
+        <div class="placar">
+          <div class="faixa-listrada" aria-hidden="true"></div>
+
+          <div class="da-aula" id="da-aula">
+            <dl class="contas">
+              <div>
+                <dt><span lang="pt-BR">Leva</span><span lang="en">Round</span></dt>
+                <dd id="leva">1</dd>
+              </div>
+              <div class="na-mao">
+                <dt><span lang="pt-BR">Ao alcance, de 200</span><span lang="en">Within reach, of 200</span></dt>
+                <dd id="na-mao">0</dd>
+              </div>
+              <div class="barrados" id="caixa-barrados" hidden>
+                <dt><span lang="pt-BR">Bateram</span><span lang="en">Blocked</span></dt>
+                <dd id="barrados">0</dd>
+              </div>
+            </dl>
+            <div class="tempo">
+              <p id="fala"></p>
+              <div class="fita-do-tempo">
+                <button type="button" id="tocar" data-pt="Pausar" data-en="Pause">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="i-pausa" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path class="i-toca" d="M6 3l15 9-15 9z" /></svg>
+                </button>
+                <div class="barras">
+                  <div id="barras" aria-hidden="true"></div>
+                  <input type="range" id="linha" min="0" max="37" step="1" value="0" data-pt="Voltar no tempo entre as levas" data-en="Go back in time between rounds" />
+                </div>
+              </div>
+            </div>
+            <button type="button" class="grande" id="jogar"><span lang="pt-BR">Agora joga contra ela</span><span lang="en">Now play against it</span></button>
+          </div>
+
+          <div class="do-jogo" id="do-jogo" hidden>
+            <div class="tabela" role="group" id="tabela">
+              <p class="linha voce"><span class="nome"><span lang="pt-BR">Você</span><span lang="en">You</span></span><span class="marcas" id="marcas-0"></span><b id="pontos-0">0</b></p>
+              <p class="linha rede"><span class="nome"><span lang="pt-BR">A rede</span><span lang="en">The net</span></span><span class="marcas" id="marcas-1"></span><b id="pontos-1">0</b></p>
+            </div>
+            <div class="recado">
+              <p class="campo-de-agora"><span id="onde"></span><svg id="biruta" viewBox="-12 -12 24 24" width="24" height="24" aria-hidden="true"><path d="M0-10 7 8 0 4-7 8z" fill="currentColor" /></svg></p>
+              <p id="dica" aria-live="polite"></p>
+            </div>
+            <div class="opcoes">
+              <fieldset class="niveis">
+                <legend><span lang="pt-BR">Contra a rede com</span><span lang="en">Against the net after</span></legend>
+                <label><input type="radio" name="nivel" value="0" checked /><span><b>8</b> <span lang="pt-BR">levas</span><span lang="en">rounds</span></span></label>
+                <label><input type="radio" name="nivel" value="1" /><span><b>40</b></span></label>
+                <label><input type="radio" name="nivel" value="2" /><span><b>1200</b></span></label>
+              </fieldset>
+              <div class="botoes">
+                <button type="button" class="grande" id="de-novo" hidden></button>
+                <button type="button" id="ligar"><span lang="pt-BR">Usar a mão na câmera</span><span lang="en">Use my hand on camera</span></button>
+                <button type="button" id="desligar" hidden><span lang="pt-BR">Desligar a câmera</span><span lang="en">Turn the camera off</span></button>
+                <button type="button" id="voltar"><span lang="pt-BR">Voltar ao treino</span><span lang="en">Back to training</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="so-leitor" id="resumo" aria-live="polite"></p>
+        <noscript><p class="sem-script">O Flick treina uma rede no seu navegador e precisa de JavaScript. Flick trains a network in your browser and needs JavaScript.</p></noscript>
+      </section>
+
+      <div class="dentro" id="dentro">
+        <h2><span lang="pt-BR">Por dentro</span><span lang="en">Inside</span></h2>
+
+        <section class="bloco rede-toda">
+          <div class="texto">
+            <h3><span lang="pt-BR">272 números decidem cada lançamento</span><span lang="en">272 numbers decide each throw</span></h3>
+            <p lang="pt-BR">A rede vê onde está quem recebe, como está o vento e se alguém marca. Ela decide com que mão lançar, com que força, para onde, quanto inclinar e quanto girar. Ninguém ensinou a ela como um disco voa.</p>
+            <p lang="en">The network sees where the receiver is, how the wind blows and whether someone is marking. It decides which hand to use, how hard, in which direction, how much to tilt and how much to spin. Nobody taught it how a disc flies.</p>
+            <p lang="pt-BR">Em cada leva, os seis melhores de cada vinte discos puxam a rede para o jeito deles. Mexer no lançamento, e não nos pesos, é o que faz caber no seu navegador: depois de 100 levas ela deixa 88% dos discos ao alcance. A evolução clássica, com os mesmos discos, fica em 4%. É a média de três sementes.</p>
+            <p lang="en">In each round, the best six of every twenty discs pull the network towards their way. Nudging the throw instead of the weights is what makes it fit in your browser: after 100 rounds it puts 88% of the discs within reach. Classic evolution, with the same number of discs, stays at 4%. These are averages over three seeds.</p>
+          </div>
+          <div class="desenho" id="desenho-rede"></div>
+        </section>
+
+        <section class="bloco curva">
+          <h3><span lang="pt-BR">Mil alvos que ela nunca viu</span><span lang="en">A thousand targets it had never seen</span></h3>
+          <p lang="pt-BR">A cada tanto o treino para e a rede faz a mesma prova. Ela passa de quem só sabe lançar reto por volta da leva 30. Com marcador ela primeiro piora: larga o lançamento reto antes de saber dar a volta.</p>
+          <p lang="en">Every so often training stops and the network takes the same test. It overtakes someone who can only throw straight at around round 30. With a marker it gets worse first: it drops the straight throw before it knows how to go around.</p>
+          <div class="desenho" id="desenho-curva"></div>
+          <details>
+            <summary><span lang="pt-BR">Ver os números da curva</span><span lang="en">See the numbers behind the curve</span></summary>
+            <div class="rola" id="tabela-curva" tabindex="0" data-pt="Números da curva" data-en="Curve numbers"></div>
+          </details>
+        </section>
+
+        <section class="bloco fisica">
+          <div class="texto">
+            <h3><span lang="pt-BR">O disco voa como disco</span><span lang="en">The disc flies like a disc</span></h3>
+            <p lang="pt-BR">Os coeficientes vieram de um disco de verdade em túnel de vento. O voo rápido, que roda 200 discos por leva, foi conferido com a rotação completa descrita na tese da Sarah Hummel. No pior ponto de todos os voos, os dois discos ficam a <strong id="pior">5</strong> cm um do outro. O seu navegador acabou de refazer essa conta.</p>
+            <p lang="en">The coefficients come from a real disc in a wind tunnel. The fast flight, which runs 200 discs per round, was checked against the full rotation described in Sarah Hummel's thesis. At the worst point of all the flights, the two discs are <strong id="worst">5</strong> cm apart. Your browser has just redone that calculation.</p>
+          </div>
+          <div class="desenho" id="desenho-fisica"></div>
+        </section>
+
+        <section class="bloco furo">
+          <div class="texto">
+            <h3><span lang="pt-BR">Ela achou um furo na nota</span><span lang="en">It found a loophole in the score</span></h3>
+            <p lang="pt-BR">No começo a nota só olhava se o disco passava perto. A rede descobriu que lançar no limite do braço erra menos, e passou a mandar míssil: o disco saía a 23,6 m/s em média e chegava a 14,7. Ninguém pega isso com gosto. Passei a cobrar a velocidade de chegada, e o disco começou a chegar a 11,4.</p>
+            <p lang="en">At first the score only checked whether the disc passed close. The network found out that throwing at the limit of the arm misses less, and started sending missiles: the disc left at 23.6 m/s on average and arrived at 14.7. Nobody enjoys catching that. I started charging for arrival speed, and the disc began to arrive at 11.4.</p>
+          </div>
+          <div class="desenho" id="desenho-furo"></div>
+        </section>
+
+        <section class="bloco maos">
+          <div class="texto">
+            <h3><span lang="pt-BR">Com marcador, ela aprendeu a trocar de mão</span><span lang="en">With a marker, it learned to switch hands</span></h3>
+            <p lang="pt-BR">Em campo livre ela só usava o backhand, que sai pela esquerda. Quando alguém entrou para marcar, 63% desses discos bateram nele. Ela saiu dessa sozinha: hoje 53% dos lançamentos são de flick, o que sai pela direita, com o disco inclinado para voltar depois do marcador.</p>
+            <p lang="en">In open field it only used the backhand, which leaves from the left. When someone stepped in to mark, 63% of those discs hit them. It got out of that by itself: now 53% of the throws are flicks, which leave from the right, tilted so the disc comes back after the marker.</p>
+          </div>
+          <div class="desenho" id="desenho-maos"></div>
+        </section>
+
+        <section class="bloco quem">
+          <p lang="pt-BR">Quem fez joga: o Douglas já foi <strong>campeão brasileiro de Ultimate Frisbee</strong>.</p>
+          <p lang="en">Made by a player: Douglas has been a <strong>Brazilian Ultimate Frisbee champion</strong>.</p>
+          <a class="grande" href="#palco" id="jogar-2"><span lang="pt-BR">Voltar ao campo e jogar</span><span lang="en">Back to the field to play</span></a>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="faixa-listrada" aria-hidden="true"></div>
+      <p lang="pt-BR">Feito por <a href="https://techdoug.com">Douglas Oliveira</a> com o Claude Code. <a href="https://github.com/notdougz/flick">Código aberto no GitHub</a>.</p>
+      <p lang="en">Made by <a href="https://techdoug.com">Douglas Oliveira</a> with Claude Code. <a href="https://github.com/notdougz/flick">Open source on GitHub</a>.</p>
+      <p lang="pt-BR">A física vem da <a href="https://morleyfielddgc.files.wordpress.com/2009/04/hummelthesis.pdf">tese da Sarah Hummel</a> sobre o voo do frisbee. <a href="/licencas.txt">Licenças das letras e bibliotecas</a>.</p>
+      <p lang="en">The physics comes from <a href="https://morleyfielddgc.files.wordpress.com/2009/04/hummelthesis.pdf">Sarah Hummel's thesis</a> on frisbee flight. <a href="/licencas.txt">Font and library licences</a>.</p>
+    </footer>
+  </body>
+</html>

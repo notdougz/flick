@@ -5,13 +5,17 @@
  *     t.postMessage({ tipo: "comecar", semente: 7 });
  *     t.postMessage({ tipo: "leva", licao: "livre", escondidas: 0 });
  *
+ * `prova` lança uma vez para 200 lugares novos com a rede do jeito que está, sem ensinar nada.
  * `escondidas` são levas que rodam sem mandar as trilhas, para acelerar o meio do treino.
  */
-import type { Cenario, Licao } from "./campo.ts";
-import { Treino } from "./treino.ts";
+import { Campo, sortear, type Cenario, type Licao } from "./campo.ts";
+import { decidir } from "./rede.ts";
+import { Sorte } from "./sorte.ts";
+import { DISCOS_POR_LEVA, Treino } from "./treino.ts";
 
 export type Pedido =
-  | { tipo: "comecar"; semente: number; pesos?: number[] }
+  | { tipo: "comecar"; semente: number; pesos?: number[]; numero?: number }
+  | { tipo: "prova"; licao: Licao; semente: number }
   | { tipo: "leva"; licao: Licao; escondidas?: number };
 
 export interface LevaPronta {
@@ -34,22 +38,35 @@ let treino: Treino | undefined;
 /** O que o trabalhador faz com cada pedido. Separado da mensagem para dar para testar. */
 export function atender(pedido: Pedido): LevaPronta | undefined {
   if (pedido.tipo === "comecar") {
-    treino = new Treino(pedido.semente, { trilhas: true, ...(pedido.pesos && { pesos: pedido.pesos }) });
+    treino = new Treino(pedido.semente, { trilhas: true, ...(pedido.pesos && { pesos: pedido.pesos }), ...(pedido.numero && { numero: pedido.numero }) });
     return undefined;
   }
   treino ??= new Treino(1, { trilhas: true });
+  if (pedido.tipo === "prova") return copiar(treino, provar(treino.pesos, pedido.licao, pedido.semente), pedido.licao);
   for (let i = pedido.escondidas ?? 0; i > 0; i--) treino.leva(pedido.licao);
-  const { numero, cenarios, campo } = treino.leva(pedido.licao);
+  return copiar(treino, treino.leva(pedido.licao), pedido.licao);
+}
+
+/** Duzentos lugares novos, um disco para cada, do jeito que a rede quer lançar: sem mexer em nada. */
+export function provar(pesos: ArrayLike<number>, licao: Licao, semente: number): { cenarios: Cenario[]; campo: Campo } {
+  const cenarios = sortear(new Sorte(semente), DISCOS_POR_LEVA, licao);
+  const campo = new Campo(DISCOS_POR_LEVA, true);
+  cenarios.forEach((c, i) => campo.lancar(i, decidir(pesos, c), c));
+  campo.voar();
+  return { cenarios, campo };
+}
+
+function copiar({ numero, pesos }: Treino, { cenarios, campo }: { cenarios: Cenario[]; campo: Campo }, licao: Licao): LevaPronta {
   return {
     numero,
-    licao: pedido.licao,
+    licao,
     cenarios,
     erro: campo.erro.slice(),
     quando: campo.quando.slice(),
     barrado: campo.barrado.slice(),
     pontos: campo.pontos.slice(),
     trilhas: campo.trilhas!.slice(),
-    pesos: treino.pesos.slice(),
+    pesos: pesos.slice(),
   };
 }
 

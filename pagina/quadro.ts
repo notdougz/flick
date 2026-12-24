@@ -75,12 +75,12 @@ export function guardar(r: Resultado, numero: number, licao: Licao, prova = fals
 }
 
 /** Um disco só, com quem recebe correndo atrás: é o que o jogo mostra. */
-export function umVoo(campo: { pontos: ArrayLike<number>; trilhas: Float32Array }, p: { pegou: boolean; bateu: boolean; quando: number }, listra: number): Voos {
+export function umVoo(campo: { pontos: ArrayLike<number>; trilhas: Float32Array | undefined }, p: { pegou: boolean; bateu: boolean; quando: number }, listra: number): Voos {
   const pontos = campo.pontos[0]!;
   const dados = new Float32Array(2 * pontos * 4);
   for (let k = 0; k < pontos; k++) {
-    dados.set(campo.trilhas.subarray(k * 6, k * 6 + 3), k * 4);
-    dados.set(campo.trilhas.subarray(k * 6 + 3, k * 6 + 6), (pontos + k) * 4);
+    dados.set(campo.trilhas!.subarray(k * 6, k * 6 + 3), k * 4);
+    dados.set(campo.trilhas!.subarray(k * 6 + 3, k * 6 + 6), (pontos + k) * 4);
   }
   return { quantos: 1, passo: pontos, dados, sortes: new Float32Array([p.quando, p.bateu ? BARRADO : p.pegou ? PEGO : ERROU, listra, pontos - 1]) };
 }

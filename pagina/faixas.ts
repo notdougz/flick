@@ -8,15 +8,9 @@
 import * as THREE from "three";
 import { PONTOS_POR_TRILHA, SEGUNDOS_POR_PONTO } from "../src/campo.ts";
 import { LISTRAS } from "./tema.ts";
+import { MAXIMO, type Voos } from "./voos.ts";
 
 const TRECHOS = 72;
-export const MAXIMO = 200;
-
-/** O que aconteceu com o disco. */
-export const ERROU = 0;
-export const PEGO = 1;
-export const BARRADO = 2;
-
 const COMUM = /* glsl */ `
 uniform sampler2D voos;
 uniform sampler2D sortes;
@@ -148,16 +142,6 @@ const vetor = (hex: string) => {
   const c = new THREE.Color(hex);
   return new THREE.Vector3(c.r, c.g, c.b);
 };
-
-export interface Voos {
-  quantos: number;
-  /** quantos pontos cabem em cada linha de `dados` */
-  passo: number;
-  /** duas linhas por disco: x, y, z, 0 e depois nx, ny, nz, 0 */
-  dados: Float32Array;
-  /** por disco: quando acaba (s), o que aconteceu, qual listra e o último ponto */
-  sortes: Float32Array;
-}
 
 export class Faixas {
   readonly grupo = new THREE.Group();

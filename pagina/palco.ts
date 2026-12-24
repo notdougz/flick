@@ -1,6 +1,6 @@
-/** O que a aula e o jogo pedem de quem desenha. Tem dois: a cena em 3D e o plano visto de cima. */
-import type { Pessoa } from "./bonecos.ts";
-import type { Voos } from "./faixas.ts";
+/** O que a aula e o jogo pedem de quem desenha. Tem dois: a cena em 3D e o mesmo campo em desenho 2D. */
+import type { Pessoa } from "./pose.ts";
+import type { Voos } from "./voos.ts";
 
 export interface Olhar {
   de: [number, number, number];

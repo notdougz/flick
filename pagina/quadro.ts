@@ -1,7 +1,7 @@
 /** Uma leva guardada: o que a tela precisa para mostrar de novo quando quiser. */
 import { ALCANCE, PONTOS_POR_TRILHA, SEGUNDOS_POR_PONTO, type Cenario, type Licao } from "../src/campo.ts";
 import { alvoDoDisco } from "../src/treino.ts";
-import { BARRADO, ERROU, PEGO, type Voos } from "./faixas.ts";
+import { BARRADO, ERROU, PEGO, type Voos } from "./voos.ts";
 
 export interface Quadro {
   /** número da leva dentro da lição, contando de 1 */

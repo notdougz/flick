@@ -1,14 +1,14 @@
 /** O palco: campo em arcos de dez em dez metros, sol listrado, gente, vento e discos. */
 import * as THREE from "three";
-import { Bonecos, type Pessoa } from "./bonecos.ts";
-import { Faixas, type Voos } from "./faixas.ts";
+import { Bonecos } from "./bonecos.ts";
+import { LUA, NUMEROS, SERRAS, SERRA_ATE, SOL, astro, numeroNoChao } from "./cenario.ts";
+import { Faixas } from "./faixas.ts";
 import type { Lugar, Olhar, Palco } from "./palco.ts";
+import type { Pessoa } from "./pose.ts";
 import { DIA, NOITE, type Tema } from "./tema.ts";
+import type { Voos } from "./voos.ts";
 
 THREE.ColorManagement.enabled = false;
-
-const SOL: [number, number] = [1.5, -0.35];
-const LUA: [number, number] = [-0.9, -0.5];
 
 const vetor = (hex: string) => {
   const c = new THREE.Color(hex);
@@ -134,13 +134,13 @@ export class Cena implements Palco {
     this.sol.renderOrder = -3;
     this.mundo.add(this.sol);
 
-    this.serras = [0, 1].map((k) => {
+    this.serras = SERRAS.map(({ z, altura }, k) => {
       const s = new THREE.Shape();
-      s.moveTo(-330, -30);
-      for (let x = -330; x <= 330; x += 10) s.lineTo(x, k ? 9 + 6 * Math.sin(x / 47 + 1) + 3 * Math.sin(x / 19) : 4.5 + 3 * Math.sin(x / 31 + 4) + 1.4 * Math.sin(x / 11));
-      s.lineTo(330, -30);
+      s.moveTo(-SERRA_ATE, -30);
+      for (let x = -SERRA_ATE; x <= SERRA_ATE; x += 10) s.lineTo(x, altura(x));
+      s.lineTo(SERRA_ATE, -30);
       const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial());
-      m.position.z = k ? -205 : -195;
+      m.position.z = z;
       m.renderOrder = k ? -2 : -1;
       this.mundo.add(m);
       return m;
@@ -182,7 +182,7 @@ export class Cena implements Palco {
 
   /** Os números pintados na grama. Espera a letra do cartaz carregar. */
   pintarNumeros(): void {
-    for (const m of [10, 20, 30, 40]) {
+    for (const m of NUMEROS) {
       const c = document.createElement("canvas");
       c.width = 256;
       c.height = 128;
@@ -195,9 +195,9 @@ export class Cena implements Palco {
       const textura = new THREE.CanvasTexture(c);
       textura.anisotropy = 8;
       const n = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2 * 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura, transparent: true, opacity: 0.7, depthWrite: false }));
-      const a = (m === 10 ? 47 : 40) * (Math.PI / 180);
-      n.position.set(Math.sin(a) * (m - 2.6), 0.015, -Math.cos(a) * (m - 2.6));
-      n.rotation.y = -a * 0.75;
+      const { x, z, gira } = numeroNoChao(m);
+      n.position.set(x, 0.015, z);
+      n.rotation.y = gira;
       n.renderOrder = 0;
       this.numeros.push(n);
       this.mundo.add(n);
@@ -239,21 +239,10 @@ export class Cena implements Palco {
     this.bonecos.sombra(t.sombra, s);
   }
 
-  /** O sol fica atrás da serra; a lua, menor, no alto. Em tela estreita os dois encolhem e saem de trás do título. */
   private pendurar(): void {
-    const aspecto = this.largura / this.altura;
-    // metade do que a tela mostra lá no fundo, em metros
-    const meia = 83 * aspecto;
-    const { position: p, scale } = this.sol;
-    if (this.noite) {
-      if (aspecto < 0.9) p.set(50, 27, -215);
-      else p.set(Math.min(62, meia * 0.6), 52, -215);
-      scale.setScalar(aspecto < 0.9 ? 36 : Math.min(54, meia * 0.5));
-    } else {
-      if (aspecto < 0.9) p.set(34, 0, -215);
-      else p.set(aspecto < 1.6 ? meia * 0.55 : 34, 9, -215);
-      scale.setScalar(aspecto < 0.9 ? 88 : Math.min(124, meia));
-    }
+    const { x, y, z, tamanho } = astro(this.noite, this.largura / this.altura);
+    this.sol.position.set(x, y, z);
+    this.sol.scale.setScalar(tamanho);
   }
 
   /** `sobe` empurra a cena para cima, em pixels, para o placar caber embaixo. */

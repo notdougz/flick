@@ -20,7 +20,7 @@ export interface Quadro {
   /** a que horas cada disco bom chegou, e a que horas cada um bateu em quem marca, em ordem */
   chegadas: number[];
   batidas: number[];
-  /** com que mão saiu a maioria: 1 flick, -1 backhand */
+  /** com que mão saiu a maioria: 1 forehand, -1 backhand */
   mao: 1 | -1;
 }
 

@@ -9,7 +9,7 @@
    "barrados": 0,
    "chegada": 13.476,
    "saida": 22.749,
-   "flick": 0.6
+   "forehand": 0.6
   },
   "hoje": {
    "mediana": 0.28,
@@ -17,7 +17,7 @@
    "barrados": 0,
    "chegada": 11.164,
    "saida": 20.37,
-   "flick": 0.364
+   "forehand": 0.364
   }
  },
  "umaSaida": {
@@ -30,7 +30,7 @@
    "barrados": 0.134,
    "chegada": 9.383,
    "saida": 18.656,
-   "flick": 0.495
+   "forehand": 0.495
   },
   "hoje": {
    "mediana": 0.879,
@@ -38,7 +38,7 @@
    "barrados": 0.034,
    "chegada": 10.298,
    "saida": 19.273,
-   "flick": 0.5
+   "forehand": 0.5
   }
  }
 }

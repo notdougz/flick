@@ -47,7 +47,7 @@ export interface Leva {
 export interface SemConserto {
   /** a nota só olha a distância, e não a velocidade de chegada */
   semPressa?: boolean;
-  /** flick e backhand dividem a mesma saída da rede */
+  /** forehand e backhand dividem a mesma saída da rede */
   umaSaida?: boolean;
 }
 
@@ -160,7 +160,7 @@ export class Treino {
     }
   }
 
-  /** Uma saída só para as duas mãos: o backhand fica com os pesos do flick. */
+  /** Uma saída só para as duas mãos: o backhand fica com os pesos do forehand. */
   private igualar(): void {
     const linha = ESCONDIDOS + ENTRADAS;
     const de = ENTRADAS * ESCONDIDOS;

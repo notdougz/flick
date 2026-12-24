@@ -66,11 +66,11 @@ test("a mesma mão lança igual em tela de 60, 120 e câmera de 30 quadros", () 
   }
 });
 
-test("flick e backhand saem de lados diferentes e giram ao contrário", () => {
-  const flick = lancar(gesto({}), 1);
+test("forehand e backhand saem de lados diferentes e giram ao contrário", () => {
+  const forehand = lancar(gesto({}), 1);
   const backhand = lancar(gesto({}), -1);
-  assert.equal(flick.giro, -backhand.giro);
-  assert.equal(flick.x, -backhand.x);
+  assert.equal(forehand.giro, -backhand.giro);
+  assert.equal(forehand.x, -backhand.x);
 });
 
 test("o que não é lançamento não lança", () => {

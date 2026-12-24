@@ -14,8 +14,8 @@ export interface Medida {
   chegada: number;
   /** a que velocidade a metade mais lenta sai da mão, em m/s */
   saida: number;
-  /** de 0 a 1: quantos saem de flick; o resto é backhand */
-  flick: number;
+  /** de 0 a 1: quantos saem de forehand; o resto é backhand */
+  forehand: number;
 }
 
 const SEMENTE_DA_PROVA = 20261224;
@@ -27,11 +27,11 @@ export const provas: Record<Licao, Cenario[]> = {
 export function medir(lancar: (c: Cenario) => Lancamento, cenarios: Cenario[]): Medida {
   const campo = new Campo(cenarios.length);
   const saida = new Float64Array(cenarios.length);
-  let flick = 0;
+  let forehand = 0;
   cenarios.forEach((c, i) => {
     const l = lancar(c);
     saida[i] = l.forca;
-    if (l.giro > 0) flick++;
+    if (l.giro > 0) forehand++;
     campo.lancar(i, l, c);
   });
   campo.voar();
@@ -43,7 +43,7 @@ export function medir(lancar: (c: Cenario) => Lancamento, cenarios: Cenario[]): 
     barrados: campo.barrado.reduce((a, b) => a + b, 0) / erros.length,
     chegada: campo.chegada.slice().sort()[erros.length >> 1]!,
     saida: saida.sort()[erros.length >> 1]!,
-    flick: flick / erros.length,
+    forehand: forehand / erros.length,
   };
 }
 

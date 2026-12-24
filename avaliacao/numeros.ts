@@ -19,7 +19,7 @@ const arredonda = (m: ReturnType<typeof medir>) => ({
   dentro: Number(m.dentro.toFixed(3)),
   barrados: Number(m.barrados.toFixed(3)),
   chegada: Number(m.chegada.toFixed(1)),
-  flick: Number(m.flick.toFixed(3)),
+  forehand: Number(m.forehand.toFixed(3)),
 });
 
 /** Quem sabe lançar reto: força e mira de tabela para cada distância, feita sem vento. */

@@ -4,7 +4,7 @@
  * Uma camada escondida, mais uma ligação direta da entrada para a saída. Todos os pesos ficam em
  * um vetor só. O que sai já vem dentro do que um braço faz.
  *
- * Ela tem uma saída para cada mão, porque flick e backhand são dois lançamentos diferentes. Com uma
+ * Ela tem uma saída para cada mão, porque forehand e backhand são dois lançamentos diferentes. Com uma
  * saída só para os dois, o que servia para um atrapalhava o outro, e ela seguia batendo em quem marca:
  * 13% dos discos, contra 3% (avaliacao/furos.ts).
  */
@@ -15,7 +15,7 @@ export const ENTRADAS = 8;
 export const ESCONDIDOS = 8;
 /** força, direção, subida, inclinação, nariz e giro */
 export const POR_MAO = 6;
-/** o flick, o backhand e qual dos dois usar */
+/** o forehand, o backhand e qual dos dois usar */
 export const SAIDAS = 2 * POR_MAO + 1;
 export const QUAL_MAO = SAIDAS - 1;
 /** a escolha da mão nunca fica tão certa que uma mexida grande não teste a outra */
@@ -38,7 +38,7 @@ export const LIMITES = {
   giroPorMetro: [3.2, 4.6],
 } as const;
 
-/** a mão fica de um lado do corpo: flick de destro sai pela direita, backhand pela esquerda */
+/** a mão fica de um lado do corpo: forehand de destro sai pela direita, backhand pela esquerda */
 export const MAO = { x: 0.6, y: 0.3, z: 1 } as const;
 
 /** o que passou pela rede na última conta; o treino usa para saber em que peso mexer */
@@ -86,9 +86,9 @@ export function pensar(pesos: ArrayLike<number>, c: Cenario): void {
 
 /** As saídas viram um lançamento que um braço consegue. Escreve em `l` para não criar objeto. */
 export function soltar(o: ArrayLike<number>, l: Lancamento): Lancamento {
-  const flick = o[QUAL_MAO]! >= 0;
-  const m = flick ? 0 : POR_MAO;
-  const lado = flick ? 1 : -1;
+  const forehand = o[QUAL_MAO]! >= 0;
+  const m = forehand ? 0 : POR_MAO;
+  const lado = forehand ? 1 : -1;
   l.forca = faixa(LIMITES.forca, o[m]!);
   l.direcao = faixa(LIMITES.direcao, o[m + 1]!);
   l.subida = faixa(LIMITES.subida, o[m + 2]!);

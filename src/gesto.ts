@@ -99,7 +99,7 @@ function maiorVelocidade(ps: Ponto[]): number {
 }
 
 /**
- * @param lado 1 é flick de destro (sai pela direita do corpo), -1 é backhand
+ * @param lado 1 é forehand de destro (sai pela direita do corpo), -1 é backhand
  * @param ritmo o quanto esta pessoa é mais rápida que a tabela; o tamanho do gesto não muda com ele
  */
 export function lerGesto(pontos: Ponto[], lado: 1 | -1 = 1, ritmo = 1): Resultado {

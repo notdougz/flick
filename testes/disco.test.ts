@@ -52,10 +52,10 @@ test("a referência repete o voo publicado na tese, dentro de 6%", () => {
 
 test("o giro escolhe o lado da curva, e um é o espelho do outro", () => {
   const backhand = voar({ giro: -72 });
-  const flick = voar({ giro: 72 });
+  const forehand = voar({ giro: 72 });
   assert.ok(backhand.fim[0] > 1, "backhand forte e chato foge para a direita");
-  assert.ok(Math.abs(backhand.fim[0] + flick.fim[0]) < 1e-9);
-  assert.ok(Math.abs(backhand.fim[1] - flick.fim[1]) < 1e-9);
+  assert.ok(Math.abs(backhand.fim[0] + forehand.fim[0]) < 1e-9);
+  assert.ok(Math.abs(backhand.fim[1] - forehand.fim[1]) < 1e-9);
 });
 
 test("no fim do voo, devagar, a inclinação volta para o outro lado", () => {

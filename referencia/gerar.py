@@ -145,9 +145,9 @@ if __name__ == "__main__":
     casos = [
         registro("figura 2-9 da tese", sem_bambolear(fig), extra={"publicado": {"distancia": 25, "pico": 2.55, "tempo": 3.5}}),
         registro("backhand chato e forte", lancar(20, 6, 4, 0, 80)),
-        registro("flick chato e forte", lancar(20, 6, 4, 0, -80)),
+        registro("forehand chato e forte", lancar(20, 6, 4, 0, -80)),
         registro("backhand inclinado para fora", lancar(18, 8, 5, -25, 72)),
-        registro("flick por dentro", lancar(18, 8, 5, -25, -72)),
+        registro("forehand por dentro", lancar(18, 8, 5, -25, -72)),
         registro("flutua, nariz para cima", lancar(12, 12, 9, 0, 50)),
         registro("contra o vento", lancar(18, 6, 3, 0, 72, ar=(-5, 2, 0)), ar=(-5, 2, 0)),
         registro("nariz lá em cima, estola e volta", parede),

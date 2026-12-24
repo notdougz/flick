@@ -22,7 +22,7 @@ test("nenhuma rede pede o que um braço não faz", () => {
       assert.ok(dentro(l.inclinacao, LIMITES.inclinacao), `inclinação ${l.inclinacao}`);
       assert.ok(dentro(l.nariz, LIMITES.nariz), `nariz ${l.nariz}`);
       assert.ok(dentro(Math.abs(l.giro) / l.forca, LIMITES.giroPorMetro), `giro ${l.giro}`);
-      // flick sai pela direita girando para um lado, backhand pela esquerda girando para o outro
+      // forehand sai pela direita girando para um lado, backhand pela esquerda girando para o outro
       assert.equal(l.x, Math.sign(l.giro) * MAO.x);
     }
   }

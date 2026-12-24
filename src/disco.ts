@@ -2,7 +2,7 @@
  * O voo de um disco de ultimate, 175 gramas.
  *
  * Eixos: x para a direita de quem lança, y para a frente, z para cima. Tudo em metros, segundos e
- * radianos. Giro positivo é anti-horário visto de cima (o flick de um destro); negativo é o backhand.
+ * radianos. Giro positivo é anti-horário visto de cima (o forehand de um destro); negativo é o backhand.
  *
  * O disco é um pião. O vento empurra o nariz para baixo, e ele responde caindo para o lado. É por
  * isso que um lançamento chato começa indo para um lado e termina voltando para o outro. Aqui a
@@ -40,7 +40,7 @@ export interface Lancamento {
   inclinacao: number;
   /** nariz em relação ao caminho. Positivo é a borda da frente para cima */
   nariz: number;
-  /** rad/s. Positivo é flick de destro, negativo é backhand */
+  /** rad/s. Positivo é forehand de destro, negativo é backhand */
   giro: number;
   /** de onde sai */
   x: number;

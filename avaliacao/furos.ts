@@ -8,7 +8,7 @@ import { medirRede, type Medida } from "../src/medir.ts";
 import { Treino, type SemConserto } from "../src/treino.ts";
 
 function media(sementes: number, livres: number, marcadas: number, sem: SemConserto): Medida {
-  const soma: Medida = { mediana: 0, dentro: 0, barrados: 0, chegada: 0, saida: 0, flick: 0 };
+  const soma: Medida = { mediana: 0, dentro: 0, barrados: 0, chegada: 0, saida: 0, forehand: 0 };
   const campos = Object.keys(soma) as (keyof Medida)[];
   for (let semente = 1; semente <= sementes; semente++) {
     const t = new Treino(semente, { sem });
@@ -34,7 +34,7 @@ console.log(
     {
       // a nota só olhava a distância, e lançar no limite do braço errava menos
       missil: comparar(3, 1200, 0, { semPressa: true }),
-      // flick e backhand dividiam a mesma saída da rede
+      // forehand e backhand dividiam a mesma saída da rede
       umaSaida: comparar(6, 300, 600, { umaSaida: true }),
     },
     null,

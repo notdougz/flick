@@ -23,7 +23,7 @@
     "dentro": 0.008,
     "barrados": 0,
     "chegada": 5.8,
-    "flick": 1
+    "forehand": 1
    },
    {
     "leva": 1,
@@ -31,7 +31,7 @@
     "dentro": 0.009,
     "barrados": 0,
     "chegada": 5.9,
-    "flick": 0.965
+    "forehand": 0.965
    },
    {
     "leva": 2,
@@ -39,7 +39,7 @@
     "dentro": 0.034,
     "barrados": 0,
     "chegada": 6.5,
-    "flick": 0.916
+    "forehand": 0.916
    },
    {
     "leva": 3,
@@ -47,7 +47,7 @@
     "dentro": 0.056,
     "barrados": 0,
     "chegada": 7.7,
-    "flick": 0.812
+    "forehand": 0.812
    },
    {
     "leva": 4,
@@ -55,7 +55,7 @@
     "dentro": 0.102,
     "barrados": 0,
     "chegada": 8.9,
-    "flick": 0.746
+    "forehand": 0.746
    },
    {
     "leva": 5,
@@ -63,7 +63,7 @@
     "dentro": 0.144,
     "barrados": 0,
     "chegada": 9.5,
-    "flick": 0.769
+    "forehand": 0.769
    },
    {
     "leva": 6,
@@ -71,7 +71,7 @@
     "dentro": 0.152,
     "barrados": 0,
     "chegada": 9.9,
-    "flick": 0.752
+    "forehand": 0.752
    },
    {
     "leva": 8,
@@ -79,7 +79,7 @@
     "dentro": 0.215,
     "barrados": 0,
     "chegada": 10.5,
-    "flick": 0.691
+    "forehand": 0.691
    },
    {
     "leva": 10,
@@ -87,7 +87,7 @@
     "dentro": 0.358,
     "barrados": 0,
     "chegada": 10.2,
-    "flick": 0.671
+    "forehand": 0.671
    },
    {
     "leva": 12,
@@ -95,7 +95,7 @@
     "dentro": 0.384,
     "barrados": 0,
     "chegada": 10.1,
-    "flick": 0.677
+    "forehand": 0.677
    },
    {
     "leva": 15,
@@ -103,7 +103,7 @@
     "dentro": 0.277,
     "barrados": 0,
     "chegada": 9.8,
-    "flick": 0.679
+    "forehand": 0.679
    },
    {
     "leva": 20,
@@ -111,7 +111,7 @@
     "dentro": 0.409,
     "barrados": 0,
     "chegada": 10.3,
-    "flick": 0.711
+    "forehand": 0.711
    },
    {
     "leva": 26,
@@ -119,7 +119,7 @@
     "dentro": 0.512,
     "barrados": 0,
     "chegada": 10.6,
-    "flick": 0.798
+    "forehand": 0.798
    },
    {
     "leva": 30,
@@ -127,7 +127,7 @@
     "dentro": 0.65,
     "barrados": 0,
     "chegada": 10.7,
-    "flick": 0.83
+    "forehand": 0.83
    },
    {
     "leva": 45,
@@ -135,7 +135,7 @@
     "dentro": 0.635,
     "barrados": 0,
     "chegada": 9.8,
-    "flick": 0.762
+    "forehand": 0.762
    },
    {
     "leva": 60,
@@ -143,7 +143,7 @@
     "dentro": 0.695,
     "barrados": 0,
     "chegada": 8.9,
-    "flick": 0.899
+    "forehand": 0.899
    },
    {
     "leva": 80,
@@ -151,7 +151,7 @@
     "dentro": 0.722,
     "barrados": 0,
     "chegada": 9.6,
-    "flick": 0.944
+    "forehand": 0.944
    },
    {
     "leva": 120,
@@ -159,7 +159,7 @@
     "dentro": 0.792,
     "barrados": 0,
     "chegada": 10,
-    "flick": 0.931
+    "forehand": 0.931
    },
    {
     "leva": 180,
@@ -167,7 +167,7 @@
     "dentro": 0.9,
     "barrados": 0,
     "chegada": 10.9,
-    "flick": 0.998
+    "forehand": 0.998
    },
    {
     "leva": 300,
@@ -175,7 +175,7 @@
     "dentro": 0.976,
     "barrados": 0,
     "chegada": 11.1,
-    "flick": 0.998
+    "forehand": 0.998
    }
   ],
   "retoDeTabela": {
@@ -183,14 +183,14 @@
    "dentro": 0.556,
    "barrados": 0,
    "chegada": 6.1,
-   "flick": 0
+   "forehand": 0
   },
   "melhorDe200Sorteadas": {
    "mediana": 12.83,
    "dentro": 0.016,
    "barrados": 0,
    "chegada": 12.2,
-   "flick": 0.926
+   "forehand": 0.926
   },
   "teto": {
    "campos": 100,
@@ -206,7 +206,7 @@
     "dentro": 0.34,
     "barrados": 0.599,
     "chegada": 0,
-    "flick": 0.999
+    "forehand": 0.999
    },
    {
     "leva": 1,
@@ -214,7 +214,7 @@
     "dentro": 0.22,
     "barrados": 0.527,
     "chegada": 0,
-    "flick": 0.998
+    "forehand": 0.998
    },
    {
     "leva": 2,
@@ -222,7 +222,7 @@
     "dentro": 0.134,
     "barrados": 0.456,
     "chegada": 8,
-    "flick": 0.987
+    "forehand": 0.987
    },
    {
     "leva": 3,
@@ -230,7 +230,7 @@
     "dentro": 0.112,
     "barrados": 0.41,
     "chegada": 8.3,
-    "flick": 0.962
+    "forehand": 0.962
    },
    {
     "leva": 4,
@@ -238,7 +238,7 @@
     "dentro": 0.132,
     "barrados": 0.349,
     "chegada": 8.1,
-    "flick": 0.91
+    "forehand": 0.91
    },
    {
     "leva": 6,
@@ -246,7 +246,7 @@
     "dentro": 0.147,
     "barrados": 0.262,
     "chegada": 7.5,
-    "flick": 0.751
+    "forehand": 0.751
    },
    {
     "leva": 8,
@@ -254,7 +254,7 @@
     "dentro": 0.099,
     "barrados": 0.164,
     "chegada": 7.4,
-    "flick": 0.591
+    "forehand": 0.591
    },
    {
     "leva": 11,
@@ -262,7 +262,7 @@
     "dentro": 0.145,
     "barrados": 0.076,
     "chegada": 8.1,
-    "flick": 0.486
+    "forehand": 0.486
    },
    {
     "leva": 15,
@@ -270,7 +270,7 @@
     "dentro": 0.127,
     "barrados": 0.058,
     "chegada": 8.3,
-    "flick": 0.499
+    "forehand": 0.499
    },
    {
     "leva": 20,
@@ -278,7 +278,7 @@
     "dentro": 0.159,
     "barrados": 0.047,
     "chegada": 8,
-    "flick": 0.515
+    "forehand": 0.515
    },
    {
     "leva": 30,
@@ -286,7 +286,7 @@
     "dentro": 0.211,
     "barrados": 0.08,
     "chegada": 8.8,
-    "flick": 0.609
+    "forehand": 0.609
    },
    {
     "leva": 45,
@@ -294,7 +294,7 @@
     "dentro": 0.188,
     "barrados": 0.087,
     "chegada": 7,
-    "flick": 0.602
+    "forehand": 0.602
    },
    {
     "leva": 70,
@@ -302,7 +302,7 @@
     "dentro": 0.242,
     "barrados": 0.017,
     "chegada": 9.7,
-    "flick": 0.528
+    "forehand": 0.528
    },
    {
     "leva": 110,
@@ -310,7 +310,7 @@
     "dentro": 0.579,
     "barrados": 0.038,
     "chegada": 10,
-    "flick": 0.52
+    "forehand": 0.52
    },
    {
     "leva": 180,
@@ -318,7 +318,7 @@
     "dentro": 0.529,
     "barrados": 0.006,
     "chegada": 10.3,
-    "flick": 0.517
+    "forehand": 0.517
    },
    {
     "leva": 300,
@@ -326,7 +326,7 @@
     "dentro": 0.829,
     "barrados": 0.026,
     "chegada": 10.4,
-    "flick": 0.53
+    "forehand": 0.53
    },
    {
     "leva": 500,
@@ -334,7 +334,7 @@
     "dentro": 0.868,
     "barrados": 0.01,
     "chegada": 10.1,
-    "flick": 0.531
+    "forehand": 0.531
    },
    {
     "leva": 800,
@@ -342,7 +342,7 @@
     "dentro": 0.868,
     "barrados": 0.009,
     "chegada": 10.2,
-    "flick": 0.552
+    "forehand": 0.552
    },
    {
     "leva": 1200,
@@ -350,7 +350,7 @@
     "dentro": 0.9,
     "barrados": 0.005,
     "chegada": 10.3,
-    "flick": 0.546
+    "forehand": 0.546
    }
   ],
   "retoDeTabela": {
@@ -358,14 +358,14 @@
    "dentro": 0.203,
    "barrados": 0.631,
    "chegada": 0,
-   "flick": 0
+   "forehand": 0
   },
   "melhorDe200Sorteadas": {
    "mediana": 15.82,
    "dentro": 0.003,
    "barrados": 0.148,
    "chegada": 11.1,
-   "flick": 0.09
+   "forehand": 0.09
   },
   "teto": {
    "campos": 100,

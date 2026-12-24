@@ -5,7 +5,7 @@
  * um vetor só. O que sai já vem dentro do que um braço faz.
  *
  * Ela tem uma saída para cada mão, porque flick e backhand são dois lançamentos diferentes. Com uma
- * saída só para os dois, a lição do marcador parava em 60% ao alcance; com duas, passou de 80%.
+ * saída só para os dois, ela se prendia a uma mão e seguia batendo em quem marca.
  */
 import type { Lancamento } from "./disco.ts";
 import type { Cenario } from "./campo.ts";

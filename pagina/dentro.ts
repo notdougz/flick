@@ -95,10 +95,10 @@ function curva(alvo: HTMLElement): void {
       [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${esq}" x2="${w - dir}" y1="${n1(y(v))}" y2="${n1(y(v))}" stroke="var(--apagado)" stroke-width="1"/>` + texto(esq - 8, y(v) + 5, pc(v), 'font-size="13" text-anchor="end" class="fraco"')).join("") +
         [1, 3, 10, 30, 100, 300, 1200].map((l) => texto(x(l), base + 22, numero(l), 'font-size="13" text-anchor="middle" class="fraco"')).join("") +
         texto(esq, h - 4, diz("levas de treino, 200 discos em cada", "training rounds, 200 discs each"), 'font-size="14" class="fraco"') +
-        reta(numeros.livre.retoDeTabela.dentro, diz("só lançar reto, campo livre: ", "only throwing straight, open field: ") + pc(numeros.livre.retoDeTabela.dentro), "--livre") +
-        reta(numeros.marcada.retoDeTabela.dentro, diz("só lançar reto, com marcador: ", "only throwing straight, with a marker: ") + pc(numeros.marcada.retoDeTabela.dentro), "--marcada") +
+        reta(numeros.livre.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, campo livre: ", "only throwing straight, open field: ")) + pc(numeros.livre.retoDeTabela.dentro), "--livre") +
+        reta(numeros.marcada.retoDeTabela.dentro, (estreito ? diz("só reto: ", "straight: ") : diz("só lançar reto, com marcador: ", "only throwing straight, with a marker: ")) + pc(numeros.marcada.retoDeTabela.dentro), "--marcada") +
         texto(esq + 8, y(1) - 9, diz("teto: o melhor disco possível em cada alvo", "ceiling: the best possible disc for each target"), 'font-size="14" class="fraco"') +
-        nome(y(0) - 9, diz("melhor de 200 redes sorteadas: ", "best of 200 random networks: ") + pc(numeros.livre.melhorDe200Sorteadas.dentro, 1)) +
+        nome(y(0) - 9, (estreito ? diz("melhor de 200 sorteios: ", "best of 200 random: ") : diz("melhor de 200 redes sorteadas: ", "best of 200 random networks: ")) + pc(numeros.livre.melhorDe200Sorteadas.dentro, 1)) +
         `<path d="${linha("marcada")}" fill="none" stroke="var(--marcada)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="${linha("livre")}" fill="none" stroke="var(--livre)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
         fim("livre", legenda[0][1], -4) +
         fim("marcada", legenda[1][1], 16) +

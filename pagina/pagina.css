@@ -188,13 +188,14 @@ button {
 .carimbo {
   position: absolute;
   left: var(--margem);
-  top: clamp(10px, 2vh, 28px);
+  top: clamp(12px, 3.6vh, 44px);
   font-size: clamp(3.4rem, min(11vw, 20vh), 10.5rem);
   line-height: 1;
   color: var(--titulo);
   -webkit-text-stroke: 0.09em var(--ceu);
   paint-order: stroke fill;
-  transform-origin: 0 100%;
+  transform-origin: 50% 50%;
+  transform: rotate(-2deg);
   pointer-events: none;
 }
 .carimbo.bate {
@@ -207,7 +208,7 @@ button {
   }
   to {
     opacity: 1;
-    transform: rotate(-3deg);
+    transform: rotate(-2deg);
   }
 }
 
@@ -712,6 +713,13 @@ footer a {
   padding: 9px 0;
 }
 
+/* no notebook, o subtítulo sobe para não encostar nos morros */
+@media (min-width: 861px) {
+  .cartaz p {
+    margin-top: -0.8rem;
+  }
+}
+
 /* tela estreita, ou em pé: o placar vira uma folha de três andares */
 @media (max-width: 860px) {
   :root {
@@ -794,6 +802,12 @@ footer a {
 @media (max-width: 380px) {
   :root {
     --placar: 312px;
+  }
+  .cartaz h1 {
+    font-size: 4.3rem;
+  }
+  .cartaz p {
+    font-size: 0.92rem;
   }
   .niveis legend {
     position: absolute;

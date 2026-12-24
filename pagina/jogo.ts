@@ -17,6 +17,7 @@ import { atras, nivelar, type Olhar, type Palco } from "./palco.ts";
 import { umVoo } from "./quadro.ts";
 import { AJUDA_NA_PARTIDA, ARCO, CORRE_ATE, LICOES, REACAO, RODADAS, ajudar, barrigaDe, doGesto, maoBoa, porQueErrou, quemPega, rodadas, type Motivo, type Pegada } from "./regra.ts";
 import { CORES } from "./tema.ts";
+import type { EstadoDaCamera } from "./camera.ts";
 
 const GRAU = Math.PI / 180;
 export type Vez = 0 | 1;
@@ -34,7 +35,7 @@ const ESPERA = { x: -4, y: 1.4 };
 /** no fim, os dois lado a lado */
 const NO_FIM = [{ x: -0.95, y: 0 }, { x: 0.95, y: 0 }] as const;
 /** na câmera a mira é bem mais solta, e a ajuda acompanha */
-const AJUDA_NA_CAMERA = 0.8;
+export const AJUDA_NA_CAMERA = 1;
 
 export class Jogo {
   nivel = 0;
@@ -54,6 +55,8 @@ export class Jogo {
   /** a mira de quem joga no teclado */
   mira = { forca: 13, direcao: 0, inclinacao: 0, ligada: false };
   fonte: Fonte = "ponteiro";
+  /** o que a câmera está vendo, para a instrução certa aparecer */
+  camera: EstadoDaCamera = "desligada";
   aoMudar: () => void = () => {};
   readonly campoDeAgora: () => Cenario = () => this.c;
   private palco: Palco;
@@ -189,7 +192,14 @@ export class Jogo {
   /** A pessoa pôs a mão: o exemplo já fez o que tinha de fazer. */
   tocou(): void {
     this.tocado = true;
+    if (this.fonte === "camera") this.recado = "";
     this.sabe[this.pedeArco ? "arco" : "reto"] = true;
+    this.aoMudar();
+  }
+
+  /** Na câmera a pessoa abriu a mão sem jogar: o disco volta para quem lança. */
+  devolveu(): void {
+    this.tocado = false;
     this.aoMudar();
   }
 
@@ -317,10 +327,11 @@ export class Jogo {
       if (this.recado !== "pegou") {
         this.erros++;
         // o motivo do erro fica na tela enquanto a pessoa tenta de novo
-        return this.mirar(this.recado);
+        return this.mirar(this.fonte === "camera" ? "" : this.recado);
       }
       this.erros = 0;
-      if (++this.licao < LICOES.length) return this.mirar();
+      // na câmera o que se aprende é pegar e soltar, e um disco basta
+      if (++this.licao < (this.fonte === "camera" ? 1 : LICOES.length)) return this.mirar();
       return this.irParaPartida();
     }
     if (!this.vez) {
@@ -388,8 +399,8 @@ export class Jogo {
         continue;
       }
       p.olha = 0;
-      // no exemplo e enquanto a pessoa arrasta, o disco está no dedo
-      const naMao = estado === "mirar" && !this.ensina && !(this.tocado && this.fonte === "ponteiro");
+      // no exemplo e enquanto a pessoa arrasta, o disco está no dedo ou na mão da câmera
+      const naMao = estado === "mirar" && !this.ensina && !(this.tocado && this.fonte !== "teclado");
       const comDisco = q === this.vez && (estado === "armar" || naMao);
       p.disco = comDisco ? (q ? 5 : 0) : undefined;
       if (q !== this.vez || estado === "pronto") sente(p, "esperando", 1);

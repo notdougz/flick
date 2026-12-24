@@ -7,6 +7,7 @@
  * Precisa do Playwright, que não é dependência do projeto: `npm i --no-save playwright`.
  */
 import assert from "node:assert/strict";
+import { readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 import { preview, type PreviewServer } from "vite";
@@ -226,5 +227,31 @@ test("os 200 discos só tocam quando a pessoa chega neles, e a segunda página a
   await espera(p, "#leva", /^Leva ([2-9]|\d\d)/, 20000);
   await p.waitForSelector("#desenho-rede svg");
   assert.deepEqual(erros, []);
+  await p.context().close();
+});
+
+test("sem câmera, o modo experimental avisa e deixa jogar com o mouse", async () => {
+  const { p } = await abrir({ permissions: [] }, "plano&camera");
+  await p.waitForSelector("#jogar:not([hidden])", { timeout: 15000 });
+  assert.match(await p.textContent("#jogar"), /Jogar com a câmera/);
+  await p.click("#jogar");
+  await espera(p, "#dica", /A câmera está bloqueada\. Dá para jogar com o mouse/);
+  await p.waitForTimeout(400);
+  await arrastar(p, [0.6, 0.8], [0.62, 0.45]);
+  await espera(p, "#dica", /^Boa!$/);
+  await p.context().close();
+});
+
+test("a câmera só entra pela segunda página, que diz quanto ela pesa", async () => {
+  const { p } = await abrir();
+  assert.doesNotMatch(await p.textContent("main"), /câmera/);
+  const pedidos: string[] = [];
+  p.on("request", (r: { url(): string }) => pedidos.push(r.url()));
+  await p.goto(`${endereco}por-dentro/`);
+  assert.equal(await p.locator('a[href="/?camera"]').isVisible(), true);
+  assert.equal(pedidos.some((u) => u.includes("/mao/")), false);
+  const pasta = new URL("../../dist/mao/", import.meta.url);
+  const peso = readdirSync(pasta, { recursive: true, withFileTypes: true }).reduce((s, a) => s + (a.isFile() ? statSync(`${a.parentPath}/${a.name}`).size : 0), 0);
+  assert.match(await p.textContent("#camera"), new RegExp(`uns ${Math.round(peso / 1e6)} MB`));
   await p.context().close();
 });

@@ -37,6 +37,14 @@
 .area:active {
   cursor: grabbing;
 }
+/* o vídeo da câmera: precisa estar na página para andar, mas ninguém vê */
+.olho {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 .area:focus-visible {
   outline-color: #f9eed6;
   outline-offset: -8px;
@@ -335,6 +343,11 @@
     width: 100%;
     max-width: 460px;
     font-size: 1.55rem;
+  }
+  /* longe dos dois botões do canto: a frase comprida quebra em duas linhas */
+  .carimbo {
+    right: 116px;
+    font-size: clamp(2.4rem, 11.6vw, 3.6rem);
   }
   .cartaz p {
     max-width: 15em;

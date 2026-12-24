@@ -1,6 +1,7 @@
 /** O que se desenha por cima da cena: o rastro das tentativas passadas, a fita que segue a mão, o exemplo do gesto e a mira do teclado. */
 import type { Cenario } from "../src/campo.ts";
 import type { Tentativa } from "./historia.ts";
+import type { Junta } from "../src/mao.ts";
 import type { Jogo } from "./jogo.ts";
 import { diz, numero } from "./lingua.ts";
 import type { Palco } from "./palco.ts";
@@ -31,6 +32,8 @@ export class Rastro {
   segurando = false;
   /** desenha uma mão junto do disco: no filme não há ponteiro */
   comMao = false;
+  /** a mão que a câmera vê, já em pontos da tela, e de quanto é o palmo dela */
+  maoVista: { juntas: Junta[]; palmo: number } | undefined;
 
   constructor(tela: HTMLCanvasElement) {
     this.tela = tela;
@@ -128,11 +131,32 @@ export class Rastro {
   desenhar(tempo: number, dt: number, jogo: Jogo, palco: Palco, parado: boolean): void {
     this.folhaLimpa();
     if (!this.segurando && this.solto > 0) this.solto = Math.max(this.solto - dt, 0);
-    if (jogo.podeLancar && !this.segurando) {
+    if (jogo.podeLancar && !this.segurando && jogo.fonte !== "camera") {
       if (jogo.mira.ligada) this.mirar(jogo, palco);
       else this.ensinar(tempo, jogo, palco, parado);
     }
     if (this.n > 1 && (this.segurando || this.solto > 0)) this.fita();
+    if (this.maoVista && jogo.podeLancar) this.luva(this.maoVista.juntas, this.maoVista.palmo);
+  }
+
+  /** A mão da câmera, desenhada como a do cartaz: a palma cheia e os dedos grossos, com contorno. */
+  private luva(juntas: Junta[], palmo: number): void {
+    const { g } = this;
+    if (this.segurando) this.disco(juntas[9]!.x, juntas[9]!.y - palmo * 0.35, palmo * 1.15);
+    g.lineCap = g.lineJoin = "round";
+    for (const [cor, sobra] of [[CORES.VINHO, 6], [CORES.CREME, 0]] as const) {
+      g.strokeStyle = g.fillStyle = cor;
+      g.lineWidth = palmo * 0.22 + sobra;
+      g.beginPath();
+      for (const k of [0, 1, 5, 9, 13, 17]) g.lineTo(juntas[k]!.x, juntas[k]!.y);
+      g.closePath();
+      g.fill();
+      for (const dedo of [1, 5, 9, 13, 17]) {
+        g.moveTo(juntas[dedo]!.x, juntas[dedo]!.y);
+        for (let k = dedo + 1; k < dedo + 4; k++) g.lineTo(juntas[k]!.x, juntas[k]!.y);
+      }
+      g.stroke();
+    }
   }
 
   /** cinco listras lado a lado, mais grossas perto da mão */
@@ -161,7 +185,7 @@ export class Rastro {
       }
     });
     if (this.segurando) {
-      this.disco(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
+      if (!this.maoVista) this.disco(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
       if (this.comMao) this.mao(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
     }
   }

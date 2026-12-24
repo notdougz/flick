@@ -1,4 +1,5 @@
 /** O rodapé do cartaz: escreve no HTML o que a história e o jogo contam. Só mexe na página quando algo mudou. */
+import type { EstadoDaCamera } from "./camera.ts";
 import type { Verso } from "./historia.ts";
 import type { Jogo, Recado } from "./jogo.ts";
 import { diz, numero } from "./lingua.ts";
@@ -36,6 +37,20 @@ const PASSOS = [
   () => diz("Agora com curva: desenhe um arco.", "Now with a curve: draw an arc."),
   () => diz("Tem alguém marcando: passe por fora, com um arco.", "Someone is marking you: go around, with an arc."),
 ];
+/** Na câmera, cada linha pede uma coisa só, e muda quando a mão fez. */
+const NA_CAMERA: Record<EstadoDaCamera, () => string> = {
+  desligada: () => "",
+  pedindo: () => diz("Permita a câmera. A imagem não sai do seu aparelho.", "Allow the camera. The picture never leaves your device."),
+  carregando: () => diz("Preparando a câmera. Na primeira vez demora um pouco.", "Getting the camera ready. The first time takes a while."),
+  procurando: () => diz("Mostre a mão aberta para a câmera.", "Show your open hand to the camera."),
+  aberta: () => diz("Feche a mão para pegar o disco.", "Close your hand to take the disc."),
+  segurando: () => diz("Puxe para trás, com a mão fechada.", "Pull back, with your hand closed."),
+  puxou: () => diz("Jogue para cima e abra a mão.", "Throw upwards and open your hand."),
+  negada: () => diz("A câmera está bloqueada. Dá para jogar com o mouse ou o dedo.", "The camera is blocked. You can play with the mouse or your finger."),
+  falhou: () => diz("A câmera não funcionou aqui. Dá para jogar com o mouse ou o dedo.", "The camera did not work here. You can play with the mouse or your finger."),
+};
+const SEM_EMBALO = () => diz("Faltou embalo: feche a mão, puxe e jogue mais rápido.", "Not enough swing: close your hand, pull and throw faster.");
+const ERROU_NA_CAMERA = () => diz("Não chegou. Pegue o disco e jogue de novo.", "It did not get there. Take the disc and throw again.");
 const NO_TECLADO = () => diz("Setas miram, A e D fazem curva, espaço lança.", "Arrows aim, A and D add curve, space throws.");
 
 /** O resultado para colar em uma conversa. */
@@ -98,7 +113,7 @@ export class Painel {
     const passo = j.licao;
     const fim = j.estado === "fim";
     pega("qual").hidden = passo === undefined;
-    if (passo !== undefined) escreve(pega("qual"), diz(`${passo + 1} de ${LICOES.length}`, `${passo + 1} of ${LICOES.length}`));
+    if (passo !== undefined) escreve(pega("qual"), j.fonte === "camera" ? diz("Treino", "Practice") : diz(`${passo + 1} de ${LICOES.length}`, `${passo + 1} of ${LICOES.length}`));
     pega("tabela").hidden = passo !== undefined;
     for (const q of [0, 1] as const) {
       escreve(pega(`pontos-${q}`), String(pontos[q]));
@@ -138,6 +153,11 @@ export class Painel {
     if (j.vez) {
       if (j.estado !== "respiro") return diz("Vez da IA: mesmo lugar, mesmo vento.", "The AI's turn: same spot, same wind.");
       return j.ultima!.pegou ? diz("Ela acertou.", "It got there.") : j.ultima!.bateu ? diz("Ela bateu no marcador.", "It hit the marker.") : diz("Ela também erra.", "It misses too.");
+    }
+    if (j.fonte === "camera") {
+      if (j.estado === "mirar") return j.recado ? SEM_EMBALO() : NA_CAMERA[j.camera]();
+      if (j.estado !== "respiro") return "";
+      return j.recado === "pegou" ? DICAS.pegou() : j.recado === "bateu" ? diz("Bateu no marcador.", "It hit the marker.") : j.licao === undefined ? diz("Não chegou.", "It did not get there.") : ERROU_NA_CAMERA();
     }
     if (j.recado && j.estado !== "voo") return DICAS[j.recado]();
     if (j.fonte === "teclado") return NO_TECLADO();

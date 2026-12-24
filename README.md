@@ -36,6 +36,7 @@ O leitor de mão do MediaPipe não fica no repositório. `scripts/mao.ts` baixa 
 - **O roteiro** (`src/licoes.ts`) é de 1.500 levas: 300 em campo livre e 1.200 com marcador. A história da abertura usa a rede crua e a das levas 5, 15 e 30, e cada leva são 200 lançamentos. Na leva 30, 95 de 200 discos já chegam, e na prova que fecha a primeira lição são 195 de 200, em lugares que ela nunca viu. O filme da segunda página mostra as duas lições em uns 55 segundos, e a linha do tempo guarda 39 paradas.
 - **O jogo** (`pagina/jogo.ts`) tem o passo a passo e a partida. A adversária é a rede treinada na tela, em três momentos da lição com marcador: 15, 70 e 1.200 levas. Quem ganha sobe para a próxima. Quem joga antes de o treino chegar lá começa do mesmo jeito, e a rede só atrasa a vez dela.
 - **O gesto** (`src/gesto.ts` e `pagina/regra.ts`) vira força, direção, inclinação e curva. O arco que você desenha na tela é o arco que o disco faz. A mira tem ajuda (`ajudar`): a página procura, em volta do seu lançamento, o mais parecido que chega. No passo a passo ela procura longe, e na partida só 6% dessa folga.
+- **A mão na câmera** (`src/mao.ts` e `pagina/camera.ts`) é um experimento, em `/?camera`, com entrada só pela segunda página. O MediaPipe acha a mão, no próprio aparelho. Fechar a mão pega o disco, e ele sai quando ela abre, quando freia ou quando some da imagem no meio do embalo.
 - **A página** (`pagina/`) desenha a cena em three.js. Sem placa de vídeo, ou depois de vários segundos abaixo de 15 quadros por segundo, ela passa para a mesma cena em desenho 2D (`pagina/plano.ts`). Um aparelho que levaria mais de dois minutos para treinar usa as redes do mesmo treino, já feitas, de `dados/redes.json`, e a segunda página avisa.
 
 A mesma semente dá o mesmo treino em qualquer navegador. Funções como `Math.exp` mudam no último bit de um motor para outro, então o que se acumula é cortado em 17 bits a cada leva.
@@ -84,6 +85,10 @@ A semente da página é boa, e foi escolhida por isso. Outras dez sementes termi
 | 1.200 levas | 2% / 38% / 60% | 1% / 15% / 84% |
 
 O iniciante é um modelo, não gente. Ninguém mediu ainda como uma pessoa que nunca jogou se sai.
+
+### A mão na câmera
+
+Fotos públicas de mão aberta e de mão fechada, movidas por um caminho em um vídeo e entregues ao Chromium como câmera falsa (`--use-file-for-fake-video-capture`). As três cenas têm mão perto, mão longe e gesto rápido, com borrão. Em três partidas inteiras, uma por cena, o disco foi pego 18 vezes, saiu nas 18 e chegou em 16. Isso prova que ele pega, puxa e solta, e não que é gostoso de jogar: nenhuma pessoa testou ainda, e por isso o botão não está na página principal. Na mira, a câmera tem a mesma folga do passo a passo durante a partida inteira.
 
 ## O esporte
 

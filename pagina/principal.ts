@@ -5,6 +5,7 @@ import { DISCOS_POR_LEVA } from "../src/treino.ts";
 import { Aula } from "./aula.ts";
 import { ligarCantos, noite } from "./botoes.ts";
 import { Historia } from "./historia.ts";
+import type { Camera } from "./camera.ts";
 import type { Jogo } from "./jogo.ts";
 import { diz, numero } from "./lingua.ts";
 import { Painel, placarEmTexto } from "./painel.ts";
@@ -43,6 +44,8 @@ treinador.aoGuardar = () => {
 
 let jogo: Jogo | undefined;
 let jogando = false;
+/** modo experimental, em /?camera: a mão na câmera pega e solta o disco */
+let naCamera = pedido.has("camera") && !filme;
 /** o passo a passo aparece uma vez por visita */
 let sabeJogar = false;
 
@@ -62,7 +65,7 @@ async function carregarJogo(): Promise<Jogo> {
 /** @param noTeclado quem abriu pelo teclado já começa com as instruções dele */
 async function jogar(noTeclado = false, semente = filme ? 11 : Math.floor(Math.random() * 1e6) + 1): Promise<void> {
   const j = await carregarJogo();
-  j.fonte = noTeclado ? "teclado" : "ponteiro";
+  j.fonte = naCamera ? "camera" : noTeclado ? "teclado" : "ponteiro";
   // o campo vem antes de tudo: com o relógio parado, medir já desenha
   j.comecar(semente, !sabeJogar, quieto.matches);
   jogando = true;
@@ -73,10 +76,12 @@ async function jogar(noTeclado = false, semente = filme ? 11 : Math.floor(Math.r
     palcoHtml.scrollIntoView({ behavior: quieto.matches ? "auto" : "smooth" });
   }
   tela.ligar();
+  if (naCamera) void ligarCamera(j);
 }
 
 function sair(): void {
   jogando = false;
+  camera?.desligar();
   rastro.limpar();
   painel.modo(false);
   historia.recomecar();
@@ -91,6 +96,7 @@ tela.andaMesmoQuieto = () => jogando;
 tela.passo = (dt) => {
   if (jogando) {
     encenar(dt);
+    if (jogo!.fonte === "camera") seguirMao();
     jogo!.avancar(dt);
     rastro.desenhar(tela.tempo, dt, jogo!, tela.palco, quieto.matches);
   } else {
@@ -132,6 +138,10 @@ area.addEventListener("pointerdown", (e) => {
   area.setPointerCapture(dedo);
   const r = caixa();
   jogo.usar("ponteiro");
+  // quem pega o mouse desistiu da câmera
+  naCamera = false;
+  camera?.desligar();
+  rastro.maoVista = undefined;
   jogo.tocou();
   jogo.lado = e.clientX - r.left >= tela.palco.naTela(0, 0, 1).x ? 1 : -1;
   pontos = [];
@@ -159,6 +169,65 @@ area.addEventListener("pointercancel", (e) => largar(e, false));
 area.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (jogo?.tecla(e.key.length === 1 ? e.key.toLowerCase() : e.key)) e.preventDefault();
+});
+
+// ---- a mão na câmera
+
+let camera: Camera | undefined;
+
+async function ligarCamera(j: Jogo): Promise<void> {
+  if (!camera) {
+    const { Camera } = await import("./camera.ts");
+    const c = (camera ??= new Camera(palcoHtml));
+    c.aoMudar = () => {
+      j.camera = c.estado;
+      if (c.estado === "segurando") {
+        j.tocou();
+        const p = naArea(c.palma!, c);
+        rastro.pegar(p.x, p.y);
+      } else if (c.estado !== "puxou" && rastro.segurando) {
+        rastro.largar();
+        if (j.podeLancar) j.devolveu();
+      }
+      painel.jogo(j);
+    };
+    c.aoLancar = (gesto, lado) => {
+      rastro.largar();
+      j.gesto(gesto, "camera", lado);
+    };
+  }
+  j.camera = camera.estado;
+  await camera.ligar();
+}
+
+/** Da imagem da câmera para a área do jogo: o meio de uma é o meio da outra. */
+function naArea(p: { x: number; y: number }, { quadro }: Camera): { x: number; y: number } {
+  const { width, height } = caixa();
+  const lado = Math.min(width, height);
+  return { x: width / 2 + (p.x - quadro.largura / 2) * lado, y: height / 2 - (p.y - quadro.altura / 2) * lado };
+}
+
+function seguirMao(): void {
+  if (!camera) return;
+  camera.olhar(jogo!.podeLancar);
+  const { mao, palma } = camera;
+  if (!mao || !palma) {
+    rastro.maoVista = undefined;
+    return;
+  }
+  const { x, y } = naArea(palma, camera);
+  // perto ou longe da câmera, a mão aparece do mesmo tamanho
+  const palmo = Math.max(Math.min(area.clientWidth, area.clientHeight) * 0.085, 34);
+  const escala = palmo / (Math.hypot(mao[9]!.x - mao[0]!.x, mao[9]!.y - mao[0]!.y) || 1);
+  rastro.maoVista = { palmo, juntas: mao.map((j) => ({ x: x + (j.x - palma.x) * escala, y: y - (j.y - palma.y) * escala })) };
+  if (camera.comDisco) rastro.mais(x, y);
+}
+
+// aba escondida não fica com a câmera acesa
+document.addEventListener("visibilitychange", () => {
+  if (!jogando || jogo?.fonte !== "camera") return;
+  if (document.hidden) camera?.desligar();
+  else void ligarCamera(jogo);
 });
 
 // ---- gesto encenado, para o filme
@@ -280,6 +349,13 @@ addEventListener("lingua", () => {
   tela.medir();
 });
 painel.historia({ numero: 1, resultado: "" }, false);
+if (naCamera) {
+  // quem veio pela câmera já viu a história
+  const [pt, en] = pega("jogar").children;
+  pt!.textContent = "Jogar com a câmera";
+  en!.textContent = "Play with the camera";
+  historia.pular();
+}
 
 // ---- começa
 

@@ -318,7 +318,9 @@ export class Jogo {
     else if (this.licao === 1 && p.pegou && !this.fezArco && this.erros < 3) this.recado = "reto";
     this.estado = "respiro";
     this.t = 0;
-    this.demora = this.vez ? 1.3 : p.pegou && this.recado !== "reto" ? 1.4 : 1.8;
+    // no passo a passo o motivo do erro continua na tela depois; na partida e na câmera, só durante o respiro
+    const some = this.licao === undefined || this.fonte === "camera";
+    this.demora = this.vez || (p.pegou && this.recado !== "reto") ? 1.5 : some ? 2.8 : 1.8;
     this.aoMudar();
   }
 

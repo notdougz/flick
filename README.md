@@ -106,13 +106,13 @@ Com `?filme=1` o relógio só anda quando você manda, e o filme sai sempre igua
 const page = await browser.newPage({ viewport: { width: 720, height: 900 }, deviceScaleFactor: 1.5 });
 await page.goto("http://localhost:4200/?filme=1");
 await page.waitForSelector("html[data-pronto]");
-for (let q = 0; q < 26 * 30; q++) {
+for (let q = 0; q < 34 * 30; q++) {
   await page.evaluate(() => avancar(1000 / 30));
   await page.screenshot({ path: `quadros/${String(q).padStart(4, "0")}.png` });
 }
 ```
 
-Só com `avancar`, o filme conta a história da abertura (12 s), aperta o botão e lança dois discos no lugar da pessoa: um reto e um em curva, por fora do marcador. Para dirigir por conta própria:
+Só com `avancar`, o filme conta a história da abertura (19 s), aperta o botão e lança dois discos no lugar da pessoa: um reto e um em curva, por fora do marcador. Para dirigir por conta própria:
 
 - `await flick.jogar()` abre o passo a passo, e `flick.jogar(false, semente)` vai direto para a partida.
 - `flick.jogo.pular(n, true)` vai para o passo `n` (0 a 2), e `flick.jogo.pular(n)` para o disco `n` da partida (0 a 4). Os dois últimos têm marcador.

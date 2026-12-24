@@ -1,7 +1,7 @@
 /**
  * O modo de filmar: `?filme=1` deixa o relógio na mão de quem filma, e `await avancar(ms)` anda a página.
  * Sozinho, o filme passa a história da abertura, aperta o botão e lança dois discos no lugar da pessoa: um
- * reto e um em curva, por fora do marcador. Dá uns 25 segundos. O README diz como gravar.
+ * reto e um em curva, por fora do marcador. Dá uns 33 segundos. O README diz como gravar.
  */
 import type { Historia } from "./historia.ts";
 import type { Jogo } from "./jogo.ts";

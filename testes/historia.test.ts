@@ -40,14 +40,14 @@ test("as três primeiras erram, cada vez por menos, e a última chega na mão fa
 const nada = () => {};
 const palco = { gente: [], largura: 390, altura: 480, vestir: nada, medir: nada, olhar: nada, naTela: () => ({ x: 0, y: 0 }), mostrar: nada, relogio: nada, ajustar: nada, aro: nada, quantosAros: nada, ventos: nada, linhas: nada, desenhar: nada };
 
-test("a história cabe em uns doze segundos, na ordem, e quem pula vai direto para o fim", () => {
+test("a história dá tempo de ler o título e cada resultado, em menos de 21 segundos, na ordem, e quem pula vai direto para o fim", () => {
   const h = new Historia(palco, (leva: number) => treinador.rede(leva));
   const versos: string[] = [];
   h.aoMudar = (v: { numero: number; resultado: string }) => versos.push(`${v.numero} ${v.resultado}`.trim());
   h.entrar();
   let t = 0;
   for (; t < 30 && !h.acabou; t += 1 / 60) h.avancar(1 / 60);
-  assert.ok(t > 10 && t < 14, `${t.toFixed(1)} s`);
+  assert.ok(t > 16 && t < 21, `${t.toFixed(1)} s`);
   const inteira = ["1", "1 errou", "1000", "1000 errou", "3000", "3000 errou", "6000", "6000 na-mao"];
   assert.deepEqual(versos, inteira);
   assert.equal(h.passadas.length, 3);

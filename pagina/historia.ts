@@ -24,10 +24,12 @@ export const LEVAS = [0, 5, 15, 30] as const;
 /** a tentativa que a página anuncia: os lançamentos de treino que a rede já fez, e 1 para a rede crua */
 export const TENTATIVAS = LEVAS.map((l) => l * DISCOS_POR_LEVA || 1);
 
-/** em segundos: o braço arma, o disco voa no máximo isto na tela, e o resultado fica para ler */
-const ARMAR = 0.75;
+/** em segundos: o número novo fica para ler enquanto o braço arma, o disco voa no máximo isto na tela, e o resultado fica */
+const ARMAR = 1.3;
 const VOO = 1.75;
-const LER = 0.9;
+const LER = 1.5;
+/** antes do primeiro lançamento, o tempo de ler com calma o que a página é */
+const TITULO = 2.6;
 
 /** atrás de quem lança e um passo para a direita: os dois cabem na mesma coluna do celular */
 const DEITADA = nivelar([1.5, 4, 10.1], [-4.6, -14], 35, HORIZONTE.deitada);
@@ -73,6 +75,8 @@ export class Historia {
   private atual: Tentativa | undefined;
   private t = 0;
   private resolvida = false;
+  /** quanto quem lança espera com o disco na mão */
+  private armar = TITULO + ARMAR;
 
   constructor(palco: Palco, rede: (leva: number) => ArrayLike<number> | undefined) {
     this.palco = palco;
@@ -84,7 +88,7 @@ export class Historia {
     this.palco = palco;
     if (!emCena) return;
     this.entrar();
-    if (this.atual && this.t >= ARMAR) palco.mostrar(this.atual.voos);
+    if (this.atual && this.t >= this.armar) palco.mostrar(this.atual.voos);
   }
 
   /** Do começo, de novo. */
@@ -92,6 +96,8 @@ export class Historia {
     this.qual = this.passadas.length = this.t = 0;
     this.atual = undefined;
     this.acabou = this.resolvida = false;
+    // quem está vendo de novo já leu o título
+    this.armar = ARMAR;
     this.entrar();
   }
 
@@ -118,6 +124,7 @@ export class Historia {
   pular(): void {
     this.qual = LEVAS.length - 1;
     this.atual = undefined;
+    this.armar = ARMAR;
     this.t = ARMAR + VOO;
     this.resolvida = false;
   }
@@ -137,7 +144,7 @@ export class Historia {
     const { atual } = this;
     // disco que plana demais passa acelerado, para cada tentativa caber no mesmo tempo
     const passo = Math.max(atual.fim / VOO, 1);
-    const voo = this.t - ARMAR;
+    const voo = this.t - this.armar;
     const dura = atual.fim / passo;
     if (voo >= 0 && voo - dt < 0) this.palco.mostrar(atual.voos);
     this.palco.relogio(voo < dura ? Math.max(voo, 0) * passo : atual.fim + (voo - dura));
@@ -153,6 +160,7 @@ export class Historia {
       this.atual = undefined;
       this.qual++;
       this.t = 0;
+      this.armar = ARMAR;
       this.resolvida = false;
       this.palco.mostrar(undefined);
     }

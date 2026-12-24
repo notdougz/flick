@@ -174,13 +174,13 @@ test("cada gesto que falha tem a sua dica, em uma frase curta", async () => {
   await p.context().close();
 });
 
-test("no modo de filmar, sozinho, a história emenda em dois lançamentos da pessoa em menos de 30 segundos", async () => {
+test("no modo de filmar, sozinho, a história emenda em dois lançamentos da pessoa em menos de 38 segundos", async () => {
   const { p, erros } = await abrir({ viewport: { width: 720, height: 900 } }, "plano&filme=1");
   const visto = await p.evaluate(async () => {
     const { flick, avancar } = window as any;
     const visto: string[] = [];
     let t = 0;
-    for (; t < 40 && document.querySelector("#dica")!.textContent!.indexOf("Agora vale") < 0; t += 0.1) {
+    for (; t < 50 && document.querySelector("#dica")!.textContent!.indexOf("Agora vale") < 0; t += 0.1) {
       await avancar(100);
       const agora = document.querySelector<HTMLElement>("#do-jogo")!.hidden ? `${document.querySelector("#numero")!.textContent} ${document.querySelector("#verso")!.textContent}`.trim() : `${document.querySelector("#qual")!.textContent} ${document.querySelector("#carimbo")!.textContent}`.trim();
       if (!visto.includes(agora)) visto.push(agora);
@@ -188,7 +188,7 @@ test("no modo de filmar, sozinho, a história emenda em dois lançamentos da pes
     return { visto, t, estado: flick.jogo.estado };
   });
   assert.deepEqual(visto.visto, ["1", "1 Errou.", "1.000", "1.000 Errou.", "3.000", "3.000 Errou.", "6.000", "6.000 Na mão!", "1 de 3", "1 de 3 Na mão!", "3 de 3", "3 de 3 Na mão!"]);
-  assert.ok(visto.t > 20 && visto.t < 30, `${visto.t.toFixed(1)} s`);
+  assert.ok(visto.t > 28 && visto.t < 38, `${visto.t.toFixed(1)} s`);
   assert.deepEqual(erros, []);
   await p.context().close();
 });

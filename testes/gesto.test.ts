@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { acharSoltura, lerGesto, type Ponto } from "../src/gesto.ts";
+import { LIMITES } from "../src/rede.ts";
+import { Sorte } from "../src/sorte.ts";
+
+const GRAU = Math.PI / 180;
+
+/** Gesto sintético: sai para `angulo`, vira `curva` até o fim e anda `v` áreas de jogo por segundo. */
+function gesto({ v = 3, angulo = 0, curva = 0, ms = 220, hz = 60, tremor = 0, semente = 1 }): Ponto[] {
+  const s = new Sorte(semente);
+  const ps: Ponto[] = [{ x: 0.5, y: 0.2, t: 1000 }];
+  const dt = 1000 / hz;
+  for (let t = dt; t <= ms; t += dt) {
+    const a = (angulo + (curva * t) / ms) * GRAU;
+    const p = ps.at(-1)!;
+    ps.push({ x: p.x + (v * Math.sin(a) * dt) / 1000, y: p.y + (v * Math.cos(a) * dt) / 1000, t: 1000 + t });
+  }
+  return ps.map((p) => ({ ...p, x: p.x + tremor * s.normal(), y: p.y + tremor * s.normal() }));
+}
+
+const lancar = (ps: Ponto[], lado: 1 | -1 = 1) => {
+  const r = lerGesto(ps, lado);
+  assert.ok(r.ok, JSON.stringify(r));
+  return r.lancamento;
+};
+
+test("gesto reto sai reto, para onde a mão foi", () => {
+  for (const angulo of [-40, -10, 0, 25]) {
+    const l = lancar(gesto({ angulo }));
+    assert.ok(Math.abs(l.direcao / GRAU - angulo) < 1, `${l.direcao / GRAU}`);
+    assert.ok(Math.abs(l.inclinacao) < 4 * GRAU);
+  }
+});
+
+test("mão mais rápida lança mais forte, sem passar do braço", () => {
+  const forcas = [0.8, 1.5, 3, 5, 7, 40].map((v) => lancar(gesto({ v })).forca);
+  for (let i = 1; i < forcas.length; i++) assert.ok(forcas[i]! >= forcas[i - 1]!);
+  assert.ok(forcas[0]! < 9);
+  assert.equal(forcas.at(-1), LIMITES.forca[1]);
+});
+
+test("a curva da mão vira a curva do disco", () => {
+  const direita = lancar(gesto({ angulo: -30, curva: 60 }));
+  const esquerda = lancar(gesto({ angulo: 30, curva: -60 }));
+  assert.ok(direita.inclinacao > 15 * GRAU);
+  assert.ok(esquerda.inclinacao < -15 * GRAU);
+  assert.ok(lancar(gesto({ angulo: -180, curva: 200, v: 4 })).inclinacao <= LIMITES.inclinacao[1]);
+});
+
+test("mão tremida quase não muda o lançamento", () => {
+  const limpo = lancar(gesto({}));
+  for (let semente = 1; semente <= 50; semente++) {
+    const l = lancar(gesto({ tremor: 0.004, semente }));
+    assert.ok(Math.abs(l.forca - limpo.forca) < 2, `força ${l.forca} e ${limpo.forca}`);
+    assert.ok(Math.abs(l.direcao - limpo.direcao) < 8 * GRAU, `direção ${l.direcao / GRAU}`);
+    assert.ok(Math.abs(l.inclinacao - limpo.inclinacao) < 14 * GRAU, `inclinação ${l.inclinacao / GRAU}`);
+  }
+});
+
+test("a mesma mão lança igual em tela de 60, 120 e câmera de 30 quadros", () => {
+  const [a, b, c] = [60, 120, 30].map((hz) => lancar(gesto({ hz, angulo: 10, curva: 20 })));
+  for (const l of [b!, c!]) {
+    assert.ok(Math.abs(l.forca - a!.forca) < 0.5);
+    assert.ok(Math.abs(l.direcao - a!.direcao) < 5 * GRAU);
+  }
+});
+
+test("flick e backhand saem de lados diferentes e giram ao contrário", () => {
+  const flick = lancar(gesto({}), 1);
+  const backhand = lancar(gesto({}), -1);
+  assert.equal(flick.giro, -backhand.giro);
+  assert.equal(flick.x, -backhand.x);
+});
+
+test("o que não é lançamento não lança", () => {
+  assert.deepEqual(lerGesto([]), { ok: false, motivo: "curto" });
+  assert.deepEqual(lerGesto(gesto({ v: 0.1 })), { ok: false, motivo: "curto" });
+  assert.deepEqual(lerGesto(gesto({ v: 0.35, ms: 320 })), { ok: false, motivo: "devagar" });
+  assert.deepEqual(lerGesto(gesto({ angulo: 180 })), { ok: false, motivo: "para-tras" });
+  const parou = gesto({});
+  const p = parou.at(-1)!;
+  for (let i = 1; i <= 10; i++) parou.push({ x: p.x, y: p.y, t: p.t + i * 16 });
+  assert.equal(lerGesto(parou).ok, false);
+  const repetido = gesto({}).flatMap((q) => [q, q]);
+  assert.ok(lerGesto(repetido).ok);
+});
+
+test("na câmera, acha a hora de soltar", () => {
+  const ps: Ponto[] = [];
+  let y = 0;
+  for (let i = 0; i < 24; i++) {
+    const v = 5 * Math.exp(-(((i - 14) / 4) ** 2));
+    y += v / 30;
+    ps.push({ x: 0.5, y, t: i * 33 });
+  }
+  assert.equal(acharSoltura(ps.slice(0, 13)), undefined);
+  const onde = acharSoltura(ps)!;
+  assert.ok(Math.abs(onde - 14) <= 1, `${onde}`);
+  assert.equal(acharSoltura(ps.map((p) => ({ ...p, y: 0.5 }))), undefined);
+});

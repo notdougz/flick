@@ -31,7 +31,7 @@ function genetico(semente: number): Metodo {
       const alvos = sortear(s, 4, "livre");
       redes.forEach((r, i) => alvos.forEach((c, k) => campo.lancar(i * 4 + k, decidir(r, c, l), c)));
       campo.voar();
-      const nota = redes.map((_, i) => alvos.reduce((t, _c, k) => t + Math.log(campo.erro[i * 4 + k]! + 0.5), 0));
+      const nota = redes.map((_, i) => alvos.reduce((t, _c, k) => t + Math.log(campo.nota(i * 4 + k) + 0.5), 0));
       const pais = redes.map((_, i) => i).sort((a, b) => nota[a]! - nota[b]!).slice(0, 10).map((i) => redes[i]!);
       m.pesos = pais[0]!;
       const umPai = () => pais[Math.floor(s.numero() * pais.length)]!;
@@ -70,7 +70,7 @@ function nosPesos(semente: number): Metodo {
       k++;
       for (let i = 0; i < PESOS; i++) {
         let g = 0;
-        for (let p = 0; p < 100; p++) g += Math.log((campo.erro[p * 2 + 1]! + 0.5) / (campo.erro[p * 2]! + 0.5)) * mexida[p * PESOS + i]!;
+        for (let p = 0; p < 100; p++) g += Math.log((campo.nota(p * 2 + 1) + 0.5) / (campo.nota(p * 2) + 0.5)) * mexida[p * PESOS + i]!;
         g /= 100;
         media[i] = 0.9 * media[i]! + 0.1 * g;
         variacao[i] = 0.99 * variacao[i]! + 0.01 * g * g;

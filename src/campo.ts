@@ -21,6 +21,13 @@ export interface Cenario {
 
 /** alcance de quem recebe, contado do meio do corpo */
 export const ALCANCE = 1.5;
+/**
+ * Disco que chega até esta velocidade se pega bem, em m/s: é a média dos lançamentos comuns medidos na
+ * tese da Hummel. Sem isto a rede descobriu que lançar no limite do braço erra menos, e mandava míssil.
+ */
+const CHEGADA_BOA = 12.7;
+/** quanto custa cada m/s acima disso, em metros de erro */
+const PRESSA = 0.3;
 export const MARCADOR = { distancia: 2.6, meiaLargura: 0.95, altura: 2.2 } as const;
 const GRAU = Math.PI / 180;
 
@@ -115,6 +122,11 @@ export class Campo {
     t[p++] = s.nx[i]!;
     t[p++] = s.ny[i]!;
     t[p] = s.nz[i]!;
+  }
+
+  /** A nota do disco `i`, em metros, quanto menor melhor: o erro mais o que ele chega rápido demais. */
+  nota(i: number): number {
+    return this.erro[i]! + PRESSA * Math.max(0, this.chegada[i]! - CHEGADA_BOA);
   }
 
   /** Solta todos e espera o último cair. */

@@ -50,3 +50,10 @@ test("o sorteio se repete com a mesma semente e espalha os alvos", () => {
   assert.ok(new Set(prova(new Sorte(7), 50, "marcada").map((c) => c.mx)).size > 40, "na prova, cada campo tem o seu");
   assert.equal(ALCANCE, 1.5);
 });
+
+test("acertar com um míssil vale menos do que acertar com um disco que se pega", () => {
+  const missil = lancar({ forca: 24, giro: -96 }, { y: 12 });
+  const comum = lancar({ forca: 13, giro: -52 }, { y: 12 });
+  assert.ok(missil.nota(0) > missil.erro[0]! + 1, `chegou a ${missil.chegada[0]} m/s`);
+  assert.equal(comum.nota(0), comum.erro[0]);
+});

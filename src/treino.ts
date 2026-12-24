@@ -46,6 +46,7 @@ export class Treino {
   private readonly mexida = new Float64Array(PARES * SAIDAS);
   private readonly tentativa = new Float64Array(SAIDAS);
   private readonly acerto = new Float64Array(SAIDAS);
+  private readonly nota = new Float64Array(DISCOS_POR_LEVA);
   private readonly fila = new Array<number>(DISCOS_POR_ALVO);
   private readonly l = novoLancamento();
   /** leva em que a lição começou: matéria nova pede ousadia de novo */
@@ -90,21 +91,21 @@ export class Treino {
   }
 
   private aprender(cenarios: Cenario[], passo: number): void {
-    const { erro } = this.campo;
-    const { pesos, puxao, acerto, mexida, media, variacao } = this;
+    const { pesos, puxao, acerto, mexida, media, variacao, campo, nota } = this;
+    for (let i = 0; i < DISCOS_POR_LEVA; i++) nota[i] = campo.nota(i);
     puxao.fill(0);
     for (let t = 0; t < ALVOS_POR_LEVA; t++) {
       for (let k = 0; k < DISCOS_POR_ALVO; k++) this.fila[k] = (t + (k >> 1) * ALVOS_POR_LEVA) * 2 + (k & 1);
-      this.fila.sort((a, b) => erro[a]! - erro[b]!);
-      const comum = erro[this.fila[DISCOS_POR_ALVO / 2]!]!;
+      this.fila.sort((a, b) => nota[a]! - nota[b]!);
+      const comum = nota[this.fila[DISCOS_POR_ALVO / 2]!]!;
       // para que lado cada saída deveria ir. Só a mão que lançou aprende com o lançamento
       acerto.fill(0);
       for (let j = 0; j < MELHORES; j++) {
         const i = this.fila[j]!;
-        const vantagem = Math.log((comum + 0.5) / (erro[i]! + 0.5));
+        const vantagem = Math.log((comum + 0.5) / (nota[i]! + 0.5));
         const forca = vantagem * Math.log((MELHORES + 0.5) / (j + 1)) * (i & 1 ? -1 : 1);
         const m = (i >> 1) * SAIDAS;
-        const mao = this.campo.discos.giro[i]! > 0 ? 0 : POR_MAO;
+        const mao = campo.discos.giro[i]! > 0 ? 0 : POR_MAO;
         for (let o = mao; o < mao + POR_MAO; o++) acerto[o]! += forca * mexida[m + o]!;
         acerto[QUAL_MAO]! += forca * mexida[m + QUAL_MAO]!;
       }

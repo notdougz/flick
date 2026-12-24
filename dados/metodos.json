@@ -10,92 +10,92 @@
    },
    {
     "leva": 3,
-    "mediana": 14.83,
-    "dentro": 0.01
+    "mediana": 15.44,
+    "dentro": 0.011
    },
    {
     "leva": 10,
-    "mediana": 13.59,
-    "dentro": 0.01
+    "mediana": 10.66,
+    "dentro": 0.013
    },
    {
     "leva": 30,
-    "mediana": 10.94,
-    "dentro": 0.018
+    "mediana": 8.51,
+    "dentro": 0.017
    },
    {
     "leva": 100,
-    "mediana": 7.88,
-    "dentro": 0.047
+    "mediana": 6.38,
+    "dentro": 0.044
    },
    {
     "leva": 300,
-    "mediana": 4.91,
-    "dentro": 0.122
+    "mediana": 3.68,
+    "dentro": 0.145
    }
   ],
   "pares, mexendo nos pesos": [
    {
     "leva": 1,
-    "mediana": 8.88,
+    "mediana": 8.86,
     "dentro": 0.007
    },
    {
     "leva": 3,
-    "mediana": 8.46,
-    "dentro": 0.017
+    "mediana": 8.45,
+    "dentro": 0.014
    },
    {
     "leva": 10,
-    "mediana": 5.42,
-    "dentro": 0.039
+    "mediana": 5.41,
+    "dentro": 0.038
    },
    {
     "leva": 30,
-    "mediana": 2.01,
-    "dentro": 0.312
+    "mediana": 2.14,
+    "dentro": 0.279
    },
    {
     "leva": 100,
-    "mediana": 0.7,
-    "dentro": 0.871
+    "mediana": 0.74,
+    "dentro": 0.855
    },
    {
     "leva": 300,
-    "mediana": 0.49,
-    "dentro": 0.938
+    "mediana": 0.52,
+    "dentro": 0.929
    }
   ],
   "mexendo no lançamento (o escolhido)": [
    {
     "leva": 1,
-    "mediana": 7.45,
+    "mediana": 7.51,
     "dentro": 0.021
    },
    {
     "leva": 3,
-    "mediana": 4.87,
+    "mediana": 4.84,
     "dentro": 0.051
    },
    {
     "leva": 10,
-    "mediana": 2.73,
-    "dentro": 0.26
+    "mediana": 2.65,
+    "dentro": 0.255
    },
    {
     "leva": 30,
-    "mediana": 1.32,
-    "dentro": 0.561
+    "mediana": 1.12,
+    "dentro": 0.628
    },
    {
     "leva": 100,
-    "mediana": 0.68,
-    "dentro": 0.856
+    "mediana": 0.64,
+    "dentro": 0.881
    },
    {
     "leva": 300,
-    "mediana": 0.39,
-    "dentro": 0.946
+    "mediana": 0.37,
+    "dentro": 0.975
    }
   ]
  }

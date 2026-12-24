@@ -10,6 +10,8 @@ export interface Medida {
   /** de 0 a 1: quantos passam ao alcance de quem recebe */
   dentro: number;
   barrados: number;
+  /** a que velocidade a metade mais lenta passa por quem recebe, em m/s */
+  chegada: number;
 }
 
 const SEMENTE_DA_PROVA = 20261224;
@@ -28,6 +30,7 @@ export function medir(lancar: (c: Cenario) => Lancamento, cenarios: Cenario[]): 
     mediana: erros[erros.length >> 1]!,
     dentro: conta((e) => e <= ALCANCE),
     barrados: campo.barrado.reduce((a, b) => a + b, 0) / erros.length,
+    chegada: campo.chegada.slice().sort()[erros.length >> 1]!,
   };
 }
 

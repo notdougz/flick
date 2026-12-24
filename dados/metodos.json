@@ -1,0 +1,102 @@
+{
+ "discosPorLeva": 200,
+ "sementes": 3,
+ "metodos": {
+  "genético, mexendo nos pesos": [
+   {
+    "leva": 1,
+    "mediana": 18.48,
+    "dentro": 0.011
+   },
+   {
+    "leva": 3,
+    "mediana": 14.83,
+    "dentro": 0.01
+   },
+   {
+    "leva": 10,
+    "mediana": 13.59,
+    "dentro": 0.01
+   },
+   {
+    "leva": 30,
+    "mediana": 10.94,
+    "dentro": 0.018
+   },
+   {
+    "leva": 100,
+    "mediana": 7.88,
+    "dentro": 0.047
+   },
+   {
+    "leva": 300,
+    "mediana": 4.91,
+    "dentro": 0.122
+   }
+  ],
+  "pares, mexendo nos pesos": [
+   {
+    "leva": 1,
+    "mediana": 8.88,
+    "dentro": 0.007
+   },
+   {
+    "leva": 3,
+    "mediana": 8.46,
+    "dentro": 0.017
+   },
+   {
+    "leva": 10,
+    "mediana": 5.42,
+    "dentro": 0.039
+   },
+   {
+    "leva": 30,
+    "mediana": 2.01,
+    "dentro": 0.312
+   },
+   {
+    "leva": 100,
+    "mediana": 0.7,
+    "dentro": 0.871
+   },
+   {
+    "leva": 300,
+    "mediana": 0.49,
+    "dentro": 0.938
+   }
+  ],
+  "mexendo no lançamento (o escolhido)": [
+   {
+    "leva": 1,
+    "mediana": 7.45,
+    "dentro": 0.021
+   },
+   {
+    "leva": 3,
+    "mediana": 4.87,
+    "dentro": 0.051
+   },
+   {
+    "leva": 10,
+    "mediana": 2.73,
+    "dentro": 0.26
+   },
+   {
+    "leva": 30,
+    "mediana": 1.32,
+    "dentro": 0.561
+   },
+   {
+    "leva": 100,
+    "mediana": 0.68,
+    "dentro": 0.856
+   },
+   {
+    "leva": 300,
+    "mediana": 0.39,
+    "dentro": 0.946
+   }
+  ]
+ }
+}

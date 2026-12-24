@@ -1,0 +1,187 @@
+/* o que as duas páginas têm em comum: letras, cores, botões e rodapé */
+@font-face {
+  font-family: Shrikhand;
+  src: url("@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Rubik;
+  src: url("@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  --papel: #f9eed6;
+  --papel-2: #f1dfb8;
+  --tinta: #3a1020;
+  --tinta-2: #6b3a44;
+  --titulo: #8c1d3c;
+  --traco: #c98f6a;
+  --livre: #c9501c;
+  --marcada: #1d6e6b;
+  --apagado: #ddc191;
+  --botao: #8c1d3c;
+  --no-botao: #fbf1da;
+  --ceu: #f4deb0;
+  /* a mesma margem no título, no placar e no texto, também em tela muito larga */
+  --margem: max(clamp(18px, 3.4vw, 64px), calc((100vw - 1920px) / 2 + 64px));
+  color-scheme: light;
+}
+[data-tema="noite"] {
+  --papel: #24132b;
+  --papel-2: #321c39;
+  --tinta: #f7ead0;
+  --tinta-2: #d3bfb4;
+  --titulo: #f3b431;
+  --traco: #6f4a63;
+  --livre: #ec7230;
+  --marcada: #35b39a;
+  --apagado: #513350;
+  --botao: #f3b431;
+  --no-botao: #2a1420;
+  --ceu: #24132b;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--papel);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--tinta);
+  font: 400 1.0625rem/1.55 Rubik, system-ui, sans-serif;
+  overflow-x: clip;
+}
+html[lang|="pt"] body [lang|="en"],
+html[lang|="en"] body [lang|="pt"],
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1,
+h2,
+h3,
+.carimbo {
+  font-family: Shrikhand, "Rubik", serif;
+  font-weight: 400;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--titulo);
+  outline-offset: 3px;
+}
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.cantos {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+}
+.cantos button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--papel);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.faixa-listrada {
+  height: 15px;
+  background: linear-gradient(#8c1d3c 0 20%, #c8402f 0 40%, #ec7230 0 60%, #f3b431 0 80%, #f9eed6 0);
+}
+.grande {
+  display: inline-block;
+  min-height: 56px;
+  padding: 12px 24px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--botao);
+  color: var(--no-botao);
+  font-family: Shrikhand, serif;
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  line-height: 1.25;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+.grande:hover,
+.grande.apertado {
+  transform: rotate(-1.5deg) scale(1.03);
+}
+footer {
+  text-align: center;
+  padding-bottom: 28px;
+}
+footer p {
+  margin: 4px auto;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+footer .faixa-listrada {
+  margin-bottom: 22px;
+}
+footer a {
+  display: inline-block;
+  padding: 9px 0;
+  font-weight: 600;
+}
+footer a + a {
+  margin-left: 26px;
+}
+.sem-script {
+  position: absolute;
+  inset: 40% 24px auto;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

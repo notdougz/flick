@@ -1,8 +1,10 @@
-/** O que se desenha por cima da cena no jogo: a fita que segue a mão, de onde sai cada disco e a mira do teclado. */
+/** O que se desenha por cima da cena: o rastro das tentativas passadas, a fita que segue a mão, o exemplo do gesto e a mira do teclado. */
 import type { Cenario } from "../src/campo.ts";
+import type { Tentativa } from "./historia.ts";
 import type { Jogo } from "./jogo.ts";
-import { diz } from "./lingua.ts";
+import { diz, numero } from "./lingua.ts";
 import type { Palco } from "./palco.ts";
+import { maoCheia } from "./pose.ts";
 import { CORES, LISTRAS } from "./tema.ts";
 
 const MAXIMO = 400;
@@ -11,6 +13,9 @@ const SOME = 0.7;
 const [SEGURA, SOLTA, CHEGA, EXEMPLO] = [0.45, 1.15, 2, 2.8];
 /** em que parte do caminho a mão solta o disco */
 const SOLTOU = 0.55;
+
+/** Por que lado o marcador deixa passar: 1 é a direita, do forehand, e -1 a esquerda, do backhand. */
+export const ladoLivre = (c: Cenario): 1 | -1 => (c.marcador && Math.atan2(c.mx, c.my) > Math.atan2(c.x, c.y) ? -1 : 1);
 
 export class Rastro {
   private readonly g: CanvasRenderingContext2D;
@@ -24,6 +29,8 @@ export class Rastro {
   private nitidez = 1;
   private exemploDesde = -1;
   segurando = false;
+  /** desenha uma mão junto do disco: no filme não há ponteiro */
+  comMao = false;
 
   constructor(tela: HTMLCanvasElement) {
     this.tela = tela;
@@ -66,11 +73,60 @@ export class Rastro {
     this.g.clearRect(0, 0, this.tela.width, this.tela.height);
   }
 
-  desenhar(tempo: number, dt: number, jogo: Jogo, palco: Palco, parado: boolean): void {
+  private folhaLimpa(): void {
     const { g } = this;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, this.tela.width, this.tela.height);
     g.setTransform(this.nitidez, 0, 0, this.nitidez, 0, 0);
+  }
+
+  /** Por onde passaram as tentativas de antes: um pontilhado apagado, com um xis e o número onde o disco caiu. */
+  passadas(tentativas: readonly Tentativa[], palco: Palco): void {
+    this.folhaLimpa();
+    const { g } = this;
+    const raio = Math.max(Math.min(this.largura, this.altura) * 0.012, 5);
+    g.strokeStyle = g.fillStyle = CORES.CREME;
+    g.lineCap = "round";
+    g.textAlign = "center";
+    g.font = `700 ${Math.max(raio * 2.4, 14)}px Rubik, sans-serif`;
+    tentativas.forEach((t, i) => {
+      g.globalAlpha = i === tentativas.length - 1 ? 0.75 : 0.5;
+      g.lineWidth = raio * 0.55;
+      g.setLineDash([0.1, raio * 1.7]);
+      g.beginPath();
+      let x = 0;
+      let y = 0;
+      t.caminho.forEach(([cx, cy, cz], k) => {
+        ({ x, y } = palco.naTela(cx, cy, cz));
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      });
+      g.stroke();
+      g.setLineDash([]);
+      g.lineWidth = raio * 0.7;
+      g.beginPath();
+      g.moveTo(x - raio, y - raio * 0.7);
+      g.lineTo(x + raio, y + raio * 0.7);
+      g.moveTo(x + raio, y - raio * 0.7);
+      g.lineTo(x - raio, y + raio * 0.7);
+      g.stroke();
+      g.fillText(numero(t.numero), Math.min(Math.max(x, 24), this.largura - 24), y + raio * 4);
+    });
+    g.globalAlpha = 1;
+    // o pontilhado fica atrás de quem lança
+    const cabeca = palco.naTela(0.1, 0, 2.05);
+    const quadril = palco.naTela(0.05, 0, 1);
+    g.globalCompositeOperation = "destination-out";
+    g.lineWidth = (quadril.y - cabeca.y) * 0.68;
+    g.beginPath();
+    g.moveTo(cabeca.x, cabeca.y);
+    g.lineTo(quadril.x, quadril.y);
+    g.stroke();
+    g.globalCompositeOperation = "source-over";
+  }
+
+  desenhar(tempo: number, dt: number, jogo: Jogo, palco: Palco, parado: boolean): void {
+    this.folhaLimpa();
     if (!this.segurando && this.solto > 0) this.solto = Math.max(this.solto - dt, 0);
     if (jogo.podeLancar && !this.segurando) {
       if (jogo.mira.ligada) this.mirar(jogo, palco);
@@ -104,7 +160,10 @@ export class Rastro {
         g.stroke();
       }
     });
-    if (this.segurando) this.disco(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
+    if (this.segurando) {
+      this.disco(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
+      if (this.comMao) this.mao(xs[n - 1]!, ys[n - 1]!, grosso * 3.6);
+    }
   }
 
   private disco(x: number, y: number, raio: number): void {
@@ -128,13 +187,14 @@ export class Rastro {
     g.strokeStyle = CORES.CREME;
     g.lineWidth = 2.5;
     g.setLineDash([6, 6]);
-    for (const s of [-1, 1]) {
-      const p = palco.naTela(s * 1.25, 0, 0.9);
-      const x = p.x + s * raio;
+    // no passo a passo, um lugar só para pôr o dedo. As duas mãos ganham nome na partida
+    const passoAPasso = jogo.licao !== undefined;
+    for (const s of passoAPasso ? [ladoLivre(jogo.campoDeAgora())] : [-1, 1]) {
+      const { x, y } = palco.naTela(...maoCheia(s as 1 | -1));
       g.beginPath();
-      g.arc(x, p.y, raio + (parado ? 0 : Math.sin(tempo * 4) * 1.5), 0, 7);
+      g.arc(x, y, raio + (parado ? 0 : Math.sin(tempo * 4) * 1.5), 0, 7);
       g.stroke();
-      g.fillText(s > 0 ? "flick" : "backhand", x, p.y + raio + 20);
+      if (!passoAPasso) g.fillText(s > 0 ? "forehand" : "backhand", x, y + raio + 20);
     }
     g.setLineDash([]);
     if (!jogo.ensina) {
@@ -142,21 +202,20 @@ export class Rastro {
       return;
     }
     if (this.exemploDesde < 0) this.exemploDesde = tempo;
-    this.exemplo(parado ? SOLTA : (tempo - this.exemploDesde) % EXEMPLO, jogo.campoDeAgora(), palco, raio, parado);
+    this.exemplo(parado ? SOLTA : (tempo - this.exemploDesde) % EXEMPLO, jogo.campoDeAgora(), jogo.pedeArco, palco, raio, parado);
   }
 
   /**
    * O gesto inteiro, em laço: a mão segura o disco, arrasta, solta ainda em movimento, e o disco segue até
    * a pessoa. Com movimento reduzido fica parado no instante da soltura, que já conta tudo.
    */
-  private exemplo(t: number, c: Cenario, palco: Palco, raio: number, parado: boolean): void {
+  private exemplo(t: number, c: Cenario, arco: boolean, palco: Palco, raio: number, parado: boolean): void {
     const { g } = this;
     // sai pelo lado que o marcador deixa livre e termina na pessoa
-    const lado = c.marcador && Math.atan2(c.mx, c.my) > Math.atan2(c.x, c.y) ? -1 : 1;
-    const a = palco.naTela(lado * 1.25, 0, 0.9);
-    const [ax, ay] = [a.x + lado * raio, a.y];
+    const lado = ladoLivre(c);
+    const { x: ax, y: ay } = palco.naTela(...maoCheia(lado));
     const b = palco.naTela(c.x, c.y, c.z);
-    const abre = c.marcador ? lado * Math.min(this.largura * 0.2, 190) : 0;
+    const abre = arco ? lado * Math.min(this.largura * 0.2, 190) : 0;
     const [mx, my] = [(ax + b.x) / 2 + abre, (ay + b.y) / 2];
     const em = (f: number): [number, number] => {
       const q = 1 - f;
@@ -212,7 +271,7 @@ export class Rastro {
     g.globalAlpha = some * (parado ? 1 : 1 - depois) * Math.min(t / 0.15 + 0.2, 1);
     this.mao(hx, hy, raio * (t < SEGURA ? 1.25 - 0.25 * Math.min(t / 0.3, 1) : 1));
 
-    const palavra = parado || (t > SOLTA - 0.12 && t < CHEGA) ? diz("solta em movimento", "let go while moving") : t < SEGURA + 0.2 ? diz("segura aqui", "hold here") : "";
+    const palavra = parado || (t > SOLTA - 0.12 && t < CHEGA) ? diz("solte", "let go") : t < SEGURA + 0.2 ? diz("segure", "hold") : "";
     if (palavra) {
       const [tx, ty] = em(t < SEGURA + 0.2 ? 0 : SOLTOU);
       g.globalAlpha = some;
